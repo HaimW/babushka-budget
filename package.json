@@ -1,0 +1,8 @@
+{
+  "name": "babushka-budget",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "ls tests/*.test.js && node --test tests/*.test.js"
+  }
+}
