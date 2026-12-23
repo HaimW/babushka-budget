@@ -1,4 +1,4 @@
-# First version of Babushka Budget
+# Babushka Budget: progress
 
 Progress checklist. Details and acceptance criteria: `.agentsmith/tasks/first-version.md`.
 
@@ -52,6 +52,7 @@ Progress checklist. Details and acceptance criteria: `.agentsmith/tasks/first-ve
 
 ## Browser back and forward
 - [x] Back and Forward move between screens, also from the mouse
+- [x] Merged and deployed
 
 ## Chosen suggestions
 - [x] Change or delete any expense of this month
@@ -79,6 +80,9 @@ Progress checklist. Details and acceptance criteria: `.agentsmith/tasks/first-ve
 - [x] Category names are no longer split in the middle of a word
 - [x] Categories: veterinarian, dog food
 - [x] Merged and deployed
+
+## Documentation
+- [x] README, requirements and project notes match the app
 
 ## Release
 - [x] Hebrew and Russian checked by the owner

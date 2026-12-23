@@ -1,6 +1,7 @@
 node_modules/
 .env*
 *backup*.json
+babushka-budget-*.xlsx
 
 HANDOFF.md
 .claude/HANDOFF.prev.md

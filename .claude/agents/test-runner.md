@@ -11,7 +11,7 @@ tools: Read, Grep, Glob, Edit, Bash
 - Runtime: static site on GitHub Pages, served from site/, relative URLs only
 - Data: localStorage in Chrome, keys prefixed babushka-budget:, amounts in whole agorot
 - UI: Hebrew (RTL) and Russian (LTR), all text in one file, CSS logical properties
-- Checks: npm test
+- Checks: npm test. After any change in site/, run npm run stamp first
 - Non-goals: backend, accounts, bank connections, sync, analytics
 
 You are a senior engineer responsible for the health of the verification suite.

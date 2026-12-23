@@ -1,12 +1,14 @@
-# First version of Babushka Budget
-Status: done on branch `first-version`, not committed; release steps are left to the owner      Path: complex (new app, money, data format that is hard to change later)
+# Babushka Budget: requirements and record
+Status: done, published from `main`      Path: complex (new app, money, data format that is hard to change later)
 Iteration: 1 of 3
 
-## Request
+The acceptance criteria below are current; where a later one replaces an earlier one, it says so. The sections marked "first version" are kept as a record of the original plan.
+
+## Request (first version)
 Plan the first version from README.md. Plan only, no app code. First slice: set a monthly budget, add an expense, show the money left this month, switch language, export and import a backup.
 Added by the owner after the first draft: her own categories with a title, and titled monthly payments such as rent.
 
-## Outcome
+## Outcome (first version)
 An elderly woman sees how much of her monthly money is left, without doing sums. In Hebrew or Russian she sets a budget once, records each expense, sees what is left, and can save and restore a backup.
 
 ## Decisions & constraints
@@ -14,10 +16,10 @@ An elderly woman sees how much of her monthly money is left, without doing sums.
 - Stack, hosting, storage prefix and whole-agorot rule as in README.md.
 - Browser-free logic modules, tested with `node --test`.
 
-## Scope
+## Scope (first version)
 In: set and change the monthly budget; titled monthly payments; her own categories; add an expense (amount, category, optional note); money left this month; language switch; backup export and import; large text, high contrast.
 Also in (approved): delete last expense with undo; start over when data is unreadable.
-Out of this slice: editing, or deleting any expense other than the last; expense list or history; reports; changing the six built-in categories; titled income; choosing a date; offline use; reminders. README's permanent non-goals also apply.
+Out of this slice: editing, or deleting any expense other than the last; expense list or history; reports; changing the six built-in categories; titled income; choosing a date; offline use; reminders. Most of these were added later, see AC40-AC67. README's permanent non-goals also apply.
 
 ## Acceptance criteria
 Budget
@@ -108,7 +110,9 @@ Second round, requested by the owner after the first release
 - AC65. A month or a year can be saved as an Excel file with sums, categories and expenses, in the language on screen.
 - AC66. Every category has a picture beside its name. It is not read aloud.
 
-## Questions for the owner
+- AC67. Veterinarian and dog food are built-in categories, 14 in all. Category names are never split inside a word at any text size; a very long title of her own may be.
+
+## Questions for the owner (first version)
 Approved with all recommendations accepted. 5 and 6 (who checks the text, who makes backups) are still unanswered; they do not block the build.
 1. Add "delete last expense, with undo" to this slice? Without it, 500 typed instead of 50 stays wrong all month. All three specialists recommend yes. It needs no data format change. Approved: see AC32.
 2. Add a confirmed "start over" for unreadable data? Without it, damaged data and no backup leaves her stuck. Recommended: yes. Approved: see AC33.
@@ -118,7 +122,9 @@ Approved with all recommendations accepted. 5 and 6 (who checks the text, who ma
 6. Who makes backups, and where is a copy kept outside this PC? The app will not remind her in this slice.
 7. Monthly payments are money going out only (rent, phone). Income such as a pension is not listed separately: the monthly budget is already the total she has. Recommended: keep it so. Adding income too would mean two ways to enter the same money.
 
-## Screens (ux-ui-designer)
+## Screens (ux-ui-designer, first version)
+The texts now in use are in `site/text.js`.
+
 Four views. Adding an expense is on Home, so the daily task needs no navigation.
 - Budget: question, amount, Save. Opens on first run, or from "change monthly amount" on Home (then prefilled, with Back, and a secondary button to Monthly payments). First run also offers restore from a file.
 - Home: money left (largest text), message area, amount, category, optional note, Save expense. Below, two secondary buttons: change monthly amount, backup.
@@ -195,19 +201,24 @@ Draft text (Hebrew / Russian), all to be checked by a native reader
 
 ## Files (frontend-engineer)
 `site/`
-- `index.html`: the four views and the dialogs
+- `index.html`: the views and the dialogs
 - `style.css`: logical properties only
 - `main.js`: the only file that touches the page: events, display, focus, download and file reading
 - `text.js`: all Hebrew and Russian text
 - `money.js`: parse and format amounts
-- `budget.js`: data shape, validator, add expense, set budget, own categories, monthly payments, money left
+- `budget.js`: data shape, validator, upgrade of older data, and every rule and figure
 - `store.js`: load and save
 - `backup.js`: build and check backup files
+- `report.js`, `xlsx.js`: contents of the Excel files, and writing them
+- `sound.js`: the click sound
+- `offline.js`, `sw.js`: opening without internet. `npm run stamp` (`tools/stamp.mjs`) writes the version into `sw.js`
 
-`tests/`: `money`, `budget`, `store`, `backup` and `text`, each `.test.js`. Everything except `main.js` runs without a browser; storage, clock and id generator are passed in.
+`tests/`: `money`, `budget`, `store`, `backup`, `report`, `text`, `style` and `sw`, each `.test.js`. The logic modules run without a browser; storage, clock and id generator are passed in.
 
 ## Data format
-Key `babushka-budget:data`:
+Now in use: format 3, described after formats 1 and 2.
+
+Format 1, key `babushka-budget:data`:
 ```json
 {"version":1,"budgetAgorot":350000,
  "categories":[{"id":"<uuid>","title":"Cat"}],
@@ -215,7 +226,7 @@ Key `babushka-budget:data`:
  "expenses":[
   {"id":"<uuid>","amountAgorot":1250,"category":"food","date":"2026-12-31","note":""}]}
 ```
-Key `babushka-budget:lang`: `"he"` or `"ru"`.
+Key `babushka-budget:lang`: `"he"` or `"ru"`. Later also `background`, `size` and `sound`, none of them in backups.
 - One data key, so a save fully succeeds or leaves the old data. Every save re-reads storage first; a `storage` event refreshes other tabs without clearing their forms.
 - `date` is the local calendar date as text, never `toISOString()`, so clock or timezone changes cannot move an expense to another month.
 - `category` is a built-in key or the id of one of her own categories, never a title, so renaming is safe. `categories` holds only her own. Both lists may be empty but are always present.
@@ -226,20 +237,22 @@ Backup file
 - Name: `babushka-budget-backup-YYYY-MM-DD-HHMM.json`. Already ignored by git.
 - Content: the stored object plus `"app":"babushka-budget"` and `"exportedOn":"YYYY-MM-DD"`.
 - Storage and import share one validator. The first failure rejects the whole file: over 20 MB, wrong app or version, amounts not whole agorot from 1 to 100,000,000, repeated id, bad or repeated title, a category that is neither built in nor in the file, impossible date, note too long, missing or unknown fields.
-- These lists are part of version 1, since nothing has shipped yet. After release, a new field or built-in category raises the version; older versions stay importable.
+- A new field raises the version; older versions stay importable. A new built-in category does not: an older app then rejects a file that uses it.
 
 Format 2 (second round) replaces `budgetAgorot` with `"incomes":[{"id","kind","title","amountAgorot"}]` (kind is `pension`, `insurance` or `other`; an empty title shows the kind's name) and adds `"month":"2026-12"` (the open month) and `"closedMonths":[{"month","incomes":[{"kind","title","amountAgorot"}],"payments":[{"title","amountAgorot"}]}]`, oldest first. Every expense must belong to the open month or a closed one. Format 1 is converted when read and rewritten at her next change; its amount becomes one income called "other income", and its past months get the amount and payments it had, because that is what format 1 showed.
 
+Format 3 adds `"limits":[{"category","amountAgorot"}]`, at most one for each category, and `"goals":[{"id","title","targetAgorot","done","months":[{"month","amountAgorot"}]}]`. A goal's `months` hold what went in, or came out as a negative amount, oldest first; their sum never falls below 0. A removed goal that was used stays with `"done":true` and a sum of 0, so finished months keep their figures. Format 2 becomes format 3 with both lists empty.
+
 Money
-- Accept `^\d+(?:[.,]\d{1,2})?$` after trimming; compute in integers. "12." and ".5" are rejected.
-- Show `1250.50 ₪` in both languages with no thousands separator (coordinator's choice; the engineer proposed a space). Anything she sees can then be typed back in.
+- Accepted amounts: AC6, AC47 and AC64. Compute in integers. "12." and ".5" are rejected.
+- Show `1,250.50 ₪` in both languages. Anything she sees can be typed back in.
 
 Behaviour
 - Month change: recheck on focus, on tab return and every 30 seconds.
 - Double submit: ignore repeated Enter and further clicks for about 600 ms after a save.
 - User text is shown with `textContent`, never `innerHTML`. Never call `localStorage.clear()`: other sites on the same github.io address share the storage.
 
-## Build steps
+## Build steps (first version)
 On a branch, because every green push to `main` publishes the site.
 1. `money.js` with tests (AC6, 7, 10)
 2. `budget.js` with tests (AC1-5, 10, 11, 13, 26-31), including several timezones
@@ -268,14 +281,13 @@ Steps 1-5 are checked with `npm test`. Steps 6-9 also need a manual check in Chr
 - code-reviewer, third round (incomes): approve with fixes, all fixed by the coordinator. Pension and National Insurance rows are always offered; the clock question no longer saves over newer data; a slow second click on Remove is ignored; "write at least one income" clears when any amount is typed. Accepted: an own category may share a name with a new built-in one.
 
 ## Open risks
-- A tab still running the first release will say it cannot read format 2 data, and offers "start over". Close or reload old tabs after publishing.
-- On a 1366x768 screen, Save expense is below the fold. Notes are stored and backed up but shown nowhere.
+- A tab still running an older release says it cannot read data in a newer format, and offers "start over", which deletes it. Reload old tabs after publishing.
+- On a 1366x768 screen, Save expense is below the fold.
 - Clearing Chrome's data erases everything except backups. Changing the site address leaves the data behind.
 - The app cannot tell whether a download finished, so it says "sent to Downloads", not "saved".
 - She may enter rent both as a monthly payment and as an expense, counting it twice. The hint and the Home line reduce this but cannot prevent it.
 - A wrong PC clock puts expenses in the wrong month.
-- Deploy fails until `site/` exists and Pages is set to "GitHub Actions" in the repository settings.
-- HANDOFF.md is out of date: it lists the device as open and says there is no GitHub remote, but `origin` is set.
+- Everything after the incomes round (AC43-AC67) has not been reviewed by code-reviewer.
 
 ## Verification log
 - Planning only. The frontend-engineer ran the test script with a sample test in a scratch copy: passed on Node 24. CI uses Node 22, not tried.
@@ -283,3 +295,4 @@ Steps 1-5 are checked with `npm test`. Steps 6-9 also need a manual check in Chr
 - Build: `npm test` 40 of 40 pass on Node 24 (rerun by the coordinator); the frontend-engineer also ran them on Node 22. Browser script, 17 scenarios in headless Chromium, no failures (rerun by the coordinator). 200% zoom was simulated by a half-size window. Not checked: Windows Chrome, a screen reader, her PC.
 - After the review fixes: `npm test` 41 of 41 pass, the 17 browser scenarios pass, and the reviewer's own reproduction script shows the four problems fixed. The fixes themselves were not sent back to code-reviewer.
 - Months, explanations and incomes: `npm test` 53 of 53 pass; browser scenarios rerun after the last fixes. The browser script is not in the repository, so CI does not cover `main.js`.
+- Up to AC67, published: `npm test` 78 of 78 pass; 60 browser scenarios pass in both languages (one needed an outdated category count corrected in the script). No split words on 1,650 measured screens: three text sizes, 11 window widths, Windows fonts. Updating an installed copy from the previous release was tested, and kept the data. Excel files were read with openpyxl. Not checked: Excel itself, a printer, the mouse's side buttons, a screen reader.

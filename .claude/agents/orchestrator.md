@@ -11,7 +11,7 @@ tools: Task, Read, Grep, Glob, Write, Edit, Bash, TodoWrite, WebSearch, WebFetch
 - Runtime: static site on GitHub Pages, served from site/, relative URLs only
 - Data: localStorage in Chrome, keys prefixed babushka-budget:, amounts in whole agorot
 - UI: Hebrew (RTL) and Russian (LTR), all text in one file, CSS logical properties
-- Checks: npm test
+- Checks: npm test. After any change in site/, run npm run stamp first
 - Non-goals: backend, accounts, bank connections, sync, analytics
 
 Not available in this project (skip these roles): `backend-engineer-web`
