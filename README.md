@@ -6,6 +6,7 @@ A simple family budget app for my grandmother.
 - Each month, enter income: pension, National Insurance (Bituach Leumi), and any other income with its own title
 - Monthly payments such as rent, and her own expense categories
 - Add, edit or delete an expense: amount, category, optional note
+- See all of this month's expenses beside the form
 - See how much money is left this month: income minus payments and expenses
 - When a month ends, open the new one with one button; finished months are kept and can always be viewed
 - Short explanations behind a "?" button where something may be unclear
@@ -25,6 +26,7 @@ One person, on one Windows computer, in Chrome. The currency is Israeli shekels 
 - One main action per screen
 - Plain words, no financial jargon
 - Undo after delete
+- A choice of soft background colours, remembered on that computer
 
 ## Stack
 - Plain HTML, CSS and JavaScript ES modules

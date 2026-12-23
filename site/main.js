@@ -7,13 +7,13 @@ import {
 } from './budget.js';
 import { MAX_BACKUP_BYTES, buildBackup, readBackup } from './backup.js';
 import { amountForField, formatAmount, parseAmount } from './money.js';
-import { DATA_KEY, createStore } from './store.js';
+import { BACKGROUND_KEY, DATA_KEY, LANG_KEY, createStore } from './store.js';
 import { chooseLang, text } from './text.js';
 
 const $ = (id) => document.getElementById(id);
 const store = createStore(() => window.localStorage);
 
-let lang = chooseLang(store.loadLang(), navigator.language);
+let lang = chooseLang(store.loadChoice(LANG_KEY), navigator.language);
 let current = store.load();
 let view = 'home'; // What she opened. screen() may show something else, e.g. on first run.
 let message = null; // { key, args, bad, id }
@@ -252,21 +252,27 @@ function renderMonths(data) {
       row(t('monthSpent'), formatAmount(spent)),
     );
   });
-  $('month-empty').hidden = expenses.length > 0;
-  redraw($('month-expenses'), [expenses, data.categories], () => {
+  renderExpenses($('month-expenses'), $('month-empty'), expenses, data);
+}
+
+function renderExpenses(list, empty, expenses, data) {
+  empty.hidden = expenses.length > 0;
+  redraw(list, [expenses, data.categories], () => {
     // Newest first: by date, and within a day the last one entered.
     const sorted = [...expenses].reverse().sort((a, b) => b.date.localeCompare(a.date));
-    $('month-expenses').replaceChildren(...sorted.map(({ amountAgorot, category, date, note }) => row(
-      categoryName(category)().value,
-      formatAmount(amountAgorot),
-      `${date.slice(8)}.${date.slice(5, 7)}`,
-      note,
-    )));
+    list.replaceChildren(...sorted.map(({ amountAgorot, category, date, note }) => {
+      const sum = document.createElement('bdi');
+      sum.className = 'sum';
+      sum.dir = 'ltr';
+      sum.textContent = formatAmount(amountAgorot);
+      return row(categoryName(category)().value, null, `${date.slice(8)}.${date.slice(5, 7)}`, note, sum);
+    }));
   });
 }
 
 function renderHome(data) {
-  const { left, income, spent } = monthFigures(data, data.month);
+  const { left, income, spent, expenses } = monthFigures(data, data.month);
+  renderExpenses($('home-expenses'), $('home-empty'), expenses, data);
   const month = monthOnly(data.month);
   $('left-panel').classList.toggle('over', left < 0);
   say($('left-label'), left < 0 ? 'monthOnly' : 'left', { month });
@@ -330,9 +336,9 @@ function rowButton(action, id, key, labelKey, title) {
   return button;
 }
 
-/** `extra` items are buttons, or lines of text shown under the title. */
+/** `extra` items are elements placed at the end, or lines of text shown under the title. */
 function row(title, amount, ...extra) {
-  const buttons = extra.filter((e) => typeof e !== 'string');
+  const atEnd = extra.filter((e) => typeof e !== 'string');
   const item = document.createElement('li');
   const what = document.createElement('div');
   what.className = 'what';
@@ -352,7 +358,7 @@ function row(title, amount, ...extra) {
     text.textContent = line;
     what.append(document.createElement('br'), text);
   }
-  item.append(what, ...buttons);
+  item.append(what, ...atEnd);
   return item;
 }
 
@@ -464,7 +470,7 @@ document.addEventListener('keydown', (event) => {
 // Enter in a text field also arrives here, as a click on the form's Save button.
 document.addEventListener('click', (event) => {
   const button = event.target.closest('button');
-  if (!button || button.dataset.lang) return;
+  if (!button || button.dataset.lang || button.closest('#backgrounds')) return;
   if (event.detail > 1 || performance.now() < pausedUntil) {
     event.preventDefault();
     event.stopPropagation();
@@ -929,10 +935,35 @@ $('start-over').addEventListener('click', () => {
 for (const button of document.querySelectorAll('[data-lang]')) {
   button.addEventListener('click', () => {
     lang = button.dataset.lang;
-    store.saveLang(lang);
+    store.saveChoice(LANG_KEY, lang);
     render();
   });
 }
+
+// --- Background ---
+
+const BACKGROUNDS = ['white', 'cream', 'sky', 'mint', 'lilac', 'rose'];
+
+function setBackground(name) {
+  const chosen = BACKGROUNDS.includes(name) ? name : 'white';
+  document.body.dataset.background = chosen;
+  for (const button of $('backgrounds').children) {
+    button.setAttribute('aria-pressed', String(button.dataset.background === chosen));
+  }
+}
+
+for (const name of BACKGROUNDS) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset.background = name;
+  button.dataset.tLabel = `background.${name}`;
+  button.addEventListener('click', () => {
+    setBackground(name);
+    store.saveChoice(BACKGROUND_KEY, name);
+  });
+  $('backgrounds').append(button);
+}
+setBackground(store.loadChoice(BACKGROUND_KEY));
 
 window.addEventListener('storage', (event) => {
   if (event.key === DATA_KEY || event.key === null) refresh();

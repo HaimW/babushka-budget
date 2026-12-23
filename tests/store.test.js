@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { addExpense, setIncomes } from '../site/budget.js';
-import { DATA_KEY, LANG_KEY, createStore } from '../site/store.js';
+import { BACKGROUND_KEY, DATA_KEY, LANG_KEY, createStore } from '../site/store.js';
 import { id, income, invalidData, sample, version1 } from './helpers.js';
 
 function fakeStorage(initial = {}) {
@@ -105,12 +105,14 @@ test('blocked storage is unreadable, not a crash', () => {
   const store = createStore(() => { throw new Error('SecurityError'); });
   assert.equal(store.load().status, 'unreadable');
   assert.equal(store.startOver().error, 'saveFailed');
-  assert.equal(store.loadLang(), null);
-  store.saveLang('ru');
+  assert.equal(store.loadChoice(LANG_KEY), null);
+  store.saveChoice(LANG_KEY, 'ru');
 });
 
-test('AC15: the language is remembered', () => {
+test('AC15, AC43: the language and background are remembered', () => {
   const storage = fakeStorage();
-  open(storage).saveLang('ru');
-  assert.equal(open(storage).loadLang(), 'ru');
+  open(storage).saveChoice(LANG_KEY, 'ru');
+  open(storage).saveChoice(BACKGROUND_KEY, 'mint');
+  assert.equal(open(storage).loadChoice(LANG_KEY), 'ru');
+  assert.equal(open(storage).loadChoice(BACKGROUND_KEY), 'mint');
 });

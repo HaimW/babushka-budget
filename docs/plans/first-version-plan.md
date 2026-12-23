@@ -39,8 +39,14 @@ Progress checklist. Details and acceptance criteria: `.agentsmith/tasks/first-ve
 - [x] `code-reviewer` has reviewed the incomes, findings fixed
 - [x] Merged and deployed
 
+## Backgrounds and expense list
+- [x] Six soft backgrounds she can switch
+- [x] This month's expenses listed beside the form
+- [x] Merged and deployed
+
 ## Release
-- [ ] Hebrew and Russian checked by a native reader
+- [x] Hebrew and Russian checked by the owner
+- [x] Works in Chrome on a PC (owner)
 - [x] GitHub Pages set to "GitHub Actions"
 - [x] Merged and deployed
 - [ ] Tried on her PC

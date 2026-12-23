@@ -1,9 +1,10 @@
 // Reads and writes localStorage. Everything sits under one key, so a save fully succeeds or
-// leaves the old data. Other sites share this storage: touch only these two keys.
+// leaves the old data. Other sites share this storage: touch only these keys.
 import { isValidData, readData } from './budget.js';
 
 export const DATA_KEY = 'babushka-budget:data';
 export const LANG_KEY = 'babushka-budget:lang';
+export const BACKGROUND_KEY = 'babushka-budget:background';
 
 /** `getStorage` is a function because reading window.localStorage can itself throw. */
 export function createStore(getStorage, getNow = () => new Date()) {
@@ -50,22 +51,23 @@ export function createStore(getStorage, getNow = () => new Date()) {
     }
   }
 
-  function loadLang() {
+  // Her choices of language and background. Losing one is harmless, so failures are ignored.
+  function loadChoice(key) {
     try {
-      return getStorage().getItem(LANG_KEY);
+      return getStorage().getItem(key);
     } catch {
       return null;
     }
   }
 
-  function saveLang(lang) {
+  function saveChoice(key, value) {
     try {
-      getStorage().setItem(LANG_KEY, lang);
+      getStorage().setItem(key, value);
     } catch {
       // The page still switches; only the memory of the choice is lost.
     }
   }
 
   /** `replace` is for a confirmed import only: it overwrites whatever is stored. */
-  return { load, update, replace: write, startOver, loadLang, saveLang };
+  return { load, update, replace: write, startOver, loadChoice, saveChoice };
 }

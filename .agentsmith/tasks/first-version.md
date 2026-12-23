@@ -83,6 +83,8 @@ Second round, requested by the owner after the first release
 - AC40. Incomes replace the single monthly amount (owner's request). Money left = all incomes minus monthly payments minus this month's expenses. The form has rows for pension and National Insurance, and she can add others, up to 12. Every title can be changed. An empty amount means nothing came in; at least one amount is needed. "Budget" in AC1-AC3 now means this form.
 - AC41. Each new month asks about income again. Pension and National Insurance are always there, cannot be removed, and offer last month's amounts; other incomes keep their title with an empty amount, so a one-time gift is not counted twice.
 - AC42. "Household bills" is replaced by electricity, water, property tax (arnona), internet, television, mobile phone and gardening. Expenses already recorded as household bills stay readable.
+- AC43. She can choose one of six soft backgrounds at the bottom of every screen. The choice is remembered in that browser and is not part of the backup. Text contrast stays at least 7:1 on all of them.
+- AC44. Home lists all of this month's expenses, newest first, with date, category, amount and note. The list is beside the form when the window is at least 960 px wide, otherwise directly below it. It updates with every save, delete and undo.
 
 ## Questions for the owner
 Approved with all recommendations accepted. 5 and 6 (who checks the text, who makes backups) are still unanswered; they do not block the build.

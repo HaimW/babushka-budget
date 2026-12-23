@@ -17,6 +17,7 @@
 
   <main>
     <section id="view-home" hidden>
+      <div class="home-main">
       <div id="left-panel">
         <div class="with-help">
           <h1 id="left-label"></h1>
@@ -65,6 +66,13 @@
         </div>
         <button class="main" data-t="saveExpense"></button>
       </form>
+      </div>
+
+      <div class="home-list">
+        <h2 id="home-expenses-title" data-t="monthExpenses"></h2>
+        <p id="home-empty" data-t="noExpenses"></p>
+        <ul class="rows" id="home-expenses" aria-labelledby="home-expenses-title"></ul>
+      </div>
 
       <div class="more">
         <button type="button" id="delete-last" hidden></button>
@@ -167,6 +175,11 @@
       </div>
     </section>
   </main>
+
+  <footer role="group" aria-labelledby="background-label">
+    <p id="background-label" data-t="background"></p>
+    <div id="backgrounds"></div>
+  </footer>
 
   <dialog id="category-dialog" aria-labelledby="category-dialog-title">
     <h2 id="category-dialog-title" data-t="addOwn"></h2>

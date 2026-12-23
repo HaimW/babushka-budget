@@ -8,6 +8,14 @@
   --good: #0a4d1c;
 }
 
+/* Soft backgrounds she can choose. tests/style.test.js checks that text stays easy to read on them. */
+:root, [data-background="white"] { --page: linear-gradient(#ffffff, #ffffff); }
+[data-background="cream"] { --page: linear-gradient(#fffaf0, #fdecd0); }
+[data-background="sky"] { --page: linear-gradient(#f3f9ff, #d9e9fb); }
+[data-background="mint"] { --page: linear-gradient(#f3fbf5, #d9f0df); }
+[data-background="lilac"] { --page: linear-gradient(#faf6ff, #e9defa); }
+[data-background="rose"] { --page: linear-gradient(#fff6f7, #fbdfe4); }
+
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
@@ -18,19 +26,20 @@ body {
   padding: 0.6rem 1rem 2rem;
   font: 1rem/1.4 "Segoe UI", Arial, sans-serif;
   color: var(--text);
-  background: #fff;
+  background: var(--page) fixed;
+  min-block-size: 100vh;
 }
 
 body > * { max-inline-size: 640px; }
-header, main { margin-inline: auto; }
+header, main, footer { margin-inline: auto; }
 
 h1, h2, p, ul { margin: 0; padding: 0; }
 h1 { font-size: 1.4rem; line-height: 1.3; }
 h2 { font-size: 1.2rem; line-height: 1.3; }
 p, h1, h2, li, label, button { overflow-wrap: anywhere; }
 
-section, form, .more, dialog[open], #own-section { display: grid; gap: 0.8rem; }
-section > *, form > *, .more > *, dialog > * { min-inline-size: 0; }
+section, form, .home-main, .more, dialog[open], #own-section { display: grid; gap: 0.8rem; }
+section > *, .home-main > *, form > *, .more > *, dialog > * { min-inline-size: 0; }
 .more { margin-block-start: 0.8rem; padding-block-start: 1rem; border-block-start: 2px solid var(--line); }
 
 /* Controls */
@@ -86,8 +95,15 @@ h1:focus, .choice input:focus-visible { outline: none; }
 .help[aria-expanded="true"] { color: #fff; background: var(--action); }
 .help-text { padding: 0.6rem 0.8rem; background: #e8eefa; border-inline-start: 6px solid var(--action); }
 
+/* Background choice */
+footer { margin-block-start: 2rem; padding-block-start: 1rem; border-block-start: 2px solid var(--line); }
+#backgrounds { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-block-start: 0.4rem; }
+#backgrounds button { inline-size: 2.8rem; padding: 0; background: var(--page); border-color: var(--line); border-radius: 50%; }
+#backgrounds [aria-pressed="true"] { border: 5px solid var(--action); font-weight: 700; }
+#backgrounds [aria-pressed="true"]::before { content: "✓" / ""; }
+
 /* Money left */
-#left-panel { padding: 0.6rem 1rem; border: 3px solid var(--action); border-radius: 0.4rem; }
+#left-panel { padding: 0.6rem 1rem; background: #fff; border: 3px solid var(--action); border-radius: 0.4rem; }
 #left-panel h1 { font-size: 1.2rem; font-weight: 400; }
 #left { font-size: 3.2rem; font-weight: 700; line-height: 1.2; }
 #left-panel.over { border: 6px solid var(--bad); }
@@ -108,7 +124,7 @@ h1:focus, .choice input:focus-visible { outline: none; }
 /* Messages stay until her next action. An empty one stays in the page so changes are read aloud. */
 .message, .error { font-weight: 700; }
 .message, #left-panel { scroll-margin-block: 0.5rem; }
-.message:not(:empty) { padding: 0.6rem 0.8rem; color: var(--good); border: 3px solid; border-radius: 0.4rem; }
+.message:not(:empty) { padding: 0.6rem 0.8rem; background: #fff; color: var(--good); border: 3px solid; border-radius: 0.4rem; }
 .message.bad:not(:empty), .error { color: var(--bad); }
 .message:empty { margin-block-end: -0.8rem; }
 .message.bad:not(:empty)::before, .error:not(:empty)::before { content: "⚠ " / ""; }
@@ -136,6 +152,7 @@ legend { padding: 0; margin-block-end: 0.3rem; }
   border: 2px solid var(--line);
   border-radius: 0.4rem;
   cursor: pointer;
+  background: #fff;
 }
 .choice span { min-inline-size: 0; }
 .choice:has(:checked) { border-color: var(--action); background: #e8eefa; font-weight: 700; }
@@ -157,6 +174,18 @@ legend { padding: 0; margin-block-end: 0.3rem; }
 #months button { inline-size: 100%; text-align: start; }
 #month-left, #last-month { font-size: 1.4rem; font-weight: 700; }
 #payments-total { font-size: 1.2rem; font-weight: 700; }
+
+.rows .sum { font-size: 1.2rem; font-weight: 700; white-space: nowrap; }
+
+/* Home: this month's expenses beside the form, or below it when there is no room. */
+.home-list { align-self: start; padding: 0.8rem 1rem; background: #fff; border: 2px solid var(--line); border-radius: 0.4rem; }
+.home-list h2 { margin-block-end: 0.6rem; }
+@media (min-width: 60em) {
+  body:has(#view-home:not([hidden])) > * { max-inline-size: 1120px; }
+  #view-home { grid-template-columns: minmax(0, 640fr) minmax(0, 440fr); grid-template-rows: auto 1fr; column-gap: 2rem; }
+  .home-list { grid-column: 2; grid-row: 1 / span 2; }
+  #view-home > .more { grid-column: 1; align-self: start; }
+}
 
 /* Dialogs */
 dialog {
