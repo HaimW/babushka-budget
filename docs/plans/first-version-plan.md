@@ -75,6 +75,11 @@ Progress checklist. Details and acceptance criteria: `.agentsmith/tasks/first-ve
 - [x] Excel file of a month or a year
 - [x] Merged and deployed
 
+## Fixes and additions
+- [x] Category names are no longer split in the middle of a word
+- [x] Categories: veterinarian, dog food
+- [x] Merged and deployed
+
 ## Release
 - [x] Hebrew and Russian checked by the owner
 - [x] Works in Chrome on a PC (owner)

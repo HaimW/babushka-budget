@@ -54,7 +54,7 @@ function categoryName(category) {
 // Pictures only help her find a category faster; the name always stands beside them.
 const ICONS = {
   food: '🛒', health: '💊', electricity: '💡', water: '💧', propertyTax: '🏠', internet: '🌐', tv: '📺', mobile: '📱',
-  gardening: '🌱', bills: '🧾', transport: '🚌', gifts: '🎁', other: '📦',
+  gardening: '🌱', vet: '🐾', dogFood: '🐶', bills: '🧾', transport: '🚌', gifts: '🎁', other: '📦',
 };
 const iconOf = (category) => ICONS[category] ?? '⭐';
 

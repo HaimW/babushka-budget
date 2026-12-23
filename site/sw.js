@@ -1,6 +1,6 @@
 // Keeps one complete set of the app's files, so it opens without internet and never mixes versions.
 // VERSION is a fingerprint of those files. After changing any of them run `npm run stamp` (tested).
-const VERSION = 'a0b28bc3f385';
+const VERSION = '0a9df57294e3';
 const FILES = [
   'index.html', 'style.css', 'main.js', 'backup.js', 'budget.js', 'money.js', 'offline.js',
   'report.js', 'sound.js', 'store.js', 'text.js', 'xlsx.js',

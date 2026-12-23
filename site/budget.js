@@ -5,7 +5,7 @@ import { text } from './text.js';
 
 export const BUILT_IN_CATEGORIES = [
   'food', 'health', 'electricity', 'water', 'propertyTax', 'internet', 'tv', 'mobile', 'gardening',
-  'transport', 'gifts', 'other',
+  'vet', 'dogFood', 'transport', 'gifts', 'other',
 ];
 // No longer offered, but expenses recorded with it must stay readable. Never remove a key from here.
 const RETIRED_CATEGORIES = ['bills'];
