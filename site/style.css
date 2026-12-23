@@ -20,6 +20,8 @@
 [hidden] { display: none !important; }
 
 html { font-size: 125%; }
+html[data-size="large"] { font-size: 145%; }
+html[data-size="huge"] { font-size: 170%; }
 
 body {
   margin: 0;
@@ -30,7 +32,7 @@ body {
   min-block-size: 100vh;
 }
 
-body > * { max-inline-size: 640px; }
+body > * { max-inline-size: 32rem; }
 header, main, footer, .credit { margin-inline: auto; }
 
 h1, h2, p, ul { margin: 0; padding: 0; }
@@ -66,7 +68,7 @@ button.main {
 button:disabled { opacity: 0.5; cursor: default; }
 button.main:hover { background: #072a66; }
 
-input[type="text"] {
+input[type="text"], select {
   inline-size: 100%;
   min-block-size: 2.8rem;
   padding: 0.3rem 0.6rem;
@@ -97,7 +99,13 @@ h1:focus, .choice input:focus-visible { outline: none; }
 
 /* Background choice */
 footer { margin-block-start: 2rem; padding-block-start: 1rem; border-block-start: 2px solid var(--line); }
-#backgrounds { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-block-start: 0.4rem; }
+footer { display: grid; gap: 1rem; justify-items: start; }
+#backgrounds, #sizes { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-block-start: 0.4rem; }
+#sizes button { inline-size: 2.8rem; padding: 0; line-height: 1; }
+#sizes [data-size="normal"] { font-size: 20px; }
+#sizes [data-size="large"] { font-size: 27px; }
+#sizes [data-size="huge"] { font-size: 34px; }
+#sizes [aria-pressed="true"] { color: #fff; background: var(--action); }
 #backgrounds button { inline-size: 2.8rem; padding: 0; background: var(--page); border-color: var(--line); border-radius: 50%; }
 #backgrounds [aria-pressed="true"] { border: 5px solid var(--action); font-weight: 700; }
 #backgrounds [aria-pressed="true"]::before { content: "✓" / ""; }
@@ -188,11 +196,12 @@ legend { padding: 0; margin-block-end: 0.3rem; }
 /* Home: this month's expenses beside the form, or below it when there is no room. */
 .home-list { align-self: start; padding: 0.8rem 1rem; background: #fff; border: 2px solid var(--line); border-radius: 0.4rem; }
 .home-list h2 { margin-block-end: 0.6rem; }
+.home-list .rows .what { flex-basis: 6rem; }
 @media (min-width: 60em) {
-  body:has(#view-home:not([hidden])) > * { max-inline-size: 1120px; }
-  #view-home { grid-template-columns: minmax(0, 640fr) minmax(0, 440fr); grid-template-rows: auto 1fr; column-gap: 2rem; }
-  .home-list { grid-column: 2; grid-row: 1 / span 2; }
-  #view-home > .more { grid-column: 1; align-self: start; }
+  html:not([data-size="huge"]) body:has(#view-home:not([hidden])) > * { max-inline-size: 56rem; }
+  html:not([data-size="huge"]) #view-home { grid-template-columns: minmax(0, 640fr) minmax(0, 440fr); grid-template-rows: auto 1fr; column-gap: 2rem; }
+  html:not([data-size="huge"]) .home-list { grid-column: 2; grid-row: 1 / span 2; }
+  html:not([data-size="huge"]) #view-home > .more { grid-column: 1; align-self: start; }
 }
 
 /* Dialogs */
@@ -208,4 +217,22 @@ dialog {
 dialog::backdrop { background: rgb(0 0 0 / 60%); }
 #confirm-text { font-size: 1.2rem; }
 .answers { display: flex; flex-wrap: wrap; gap: 0.8rem; }
-#confirm-yes { color: var(--bad); border-color: var(--bad); }
+#confirm-yes, .danger { color: var(--bad); border-color: var(--bad); }
+
+/* Month summary */
+#per-day { font-size: 1.2rem; }
+#per-day:empty, #month-compare:empty { display: none; }
+#month-compare { font-weight: 700; }
+#month-categories { list-style: none; display: grid; gap: 0.8rem; }
+#month-categories .names { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.8rem; font-size: 1.2rem; }
+#month-categories .bar { block-size: 0.8rem; background: var(--action); border-radius: 0.2rem; }
+
+/* On paper: only the month itself, in large black text. */
+@media print {
+  html, html[data-size] { font-size: 14pt; }
+  body { background: none; padding: 0; }
+  header, footer, .credit, button, .help-text, .message, dialog { display: none !important; }
+  body > * { max-inline-size: none !important; }
+  .rows li, #month-categories li { break-inside: avoid; }
+  #month-categories .bar { print-color-adjust: exact; }
+}

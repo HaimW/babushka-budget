@@ -50,6 +50,20 @@ Progress checklist. Details and acceptance criteria: `.agentsmith/tasks/first-ve
 - [x] Commas in amounts, such as 8,000
 - [x] Merged and deployed
 
+## Browser back and forward
+- [x] Back and Forward move between screens, also from the mouse
+
+## Chosen suggestions
+- [x] Change or delete any expense of this month
+- [x] Automatic backup with each new month, holding all the data
+- [x] Spending by category, compared with the month before
+- [x] Choose an earlier day for an expense
+- [x] Money per day
+- [x] Print a month
+- [x] Text size and sound buttons
+- [x] Works without internet
+- [x] Merged and deployed
+
 ## Release
 - [x] Hebrew and Russian checked by the owner
 - [x] Works in Chrome on a PC (owner)

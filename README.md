@@ -7,10 +7,13 @@ A simple family budget app for my grandmother.
 - Monthly payments such as rent, and her own expense categories
 - Add, edit or delete an expense: amount, category, optional note
 - See all of this month's expenses beside the form
-- See how much money is left this month: income minus payments and expenses
+- See how much money is left this month: income minus payments and expenses, and about how much that is per day
+- Record an expense for today or an earlier day of this month
+- Month summary: spending by category, compared with the month before, and a page to print
 - When a month ends, open the new one with one button; finished months are kept and can always be viewed
 - Short explanations behind a "?" button where something may be unclear
-- Export and import a backup file
+- Backup file with everything in it, which can be loaded on another device; one is saved automatically with each new month
+- Works without internet after the first visit
 
 ## Who uses it
 One person, on one Windows computer, in Chrome. The currency is Israeli shekels (ILS).
@@ -26,7 +29,9 @@ One person, on one Windows computer, in Chrome. The currency is Israeli shekels 
 - One main action per screen
 - Plain words, no financial jargon
 - Undo after delete
-- A soft click sound on every click
+- The browser's Back and Forward buttons, also on the mouse, move between screens
+- A soft click sound on every click, which can be turned off
+- Three text sizes
 - A choice of soft background colours, remembered on that computer
 
 ## Stack
@@ -43,6 +48,7 @@ One person, on one Windows computer, in Chrome. The currency is Israeli shekels 
 
 ## Tests
 - Tests are in `tests/*.test.js`; run them with `npm test`
+- After changing anything in `site/`, run `npm run stamp`: it gives the offline copy a new version, so browsers fetch the change
 - Logic modules must run without a browser
 - A test checks that both languages have the same text keys
 

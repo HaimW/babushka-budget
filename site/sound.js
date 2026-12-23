@@ -23,12 +23,14 @@ function play() {
   tone.stop(start + LENGTH);
 }
 
-export function playClicks() {
+/** `isOn` is asked on every click, so her choice works at once. */
+export function playClicks(isOn) {
   // On window, so it also hears clicks that main.js ignores just after a save.
   window.addEventListener('click', (event) => {
     // Clicking a label also clicks its field: that is one click to her.
     if (!event.isTrusted || event.timeStamp - last < SAME_CLICK_MS) return;
     last = event.timeStamp;
+    if (!isOn()) return;
     try {
       play();
     } catch {

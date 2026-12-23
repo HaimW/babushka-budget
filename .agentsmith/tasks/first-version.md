@@ -88,6 +88,16 @@ Second round, requested by the owner after the first release
 - AC45. Every click anywhere on the page makes one soft, short click sound. If sound is not available, everything else still works.
 - AC46. A small credit, "Built By Haim Yafim", is at the bottom of every screen and links to the owner's GitHub page in a new tab, as on spearbook.
 - AC47. Amounts show commas between thousands (8,000.00 ₪), and appear by themselves while she types in an amount field. There, a typed comma is a decimal mark (12,50 becomes 12.50) unless three digits follow it (8,000). This replaces the no-separator rule and part of AC7: "8,000" and "1,234.50" are accepted; "12,50" is still 12.50; "1,00,0", "0,500" and "1.000" are rejected.
+- AC48. Browser Back and Forward (toolbar, mouse side buttons, Alt+arrows) move between the screens. With a dialog open, Back only closes it, like Cancel. Back never saves or deletes anything. A reload stays on the same screen. The on-page Back buttons keep the same history.
+- AC49. Every expense of the open month has a Change button: amount, category, day and note can be changed, or the expense deleted with undo. Replaces "delete last expense" (AC32). Finished months stay as they were. A change made in another tab is never overwritten.
+- AC50. An expense is for today unless she chooses an earlier day of the open month.
+- AC51. The month screen shows spending by category with bars, and beside the month before. For the open month it says "so far". Monthly payments are not part of the comparison.
+- AC52. Under the money left: about how much a day until the month ends, today included, rounded down to whole shekels. Hidden on the last day, and when nothing is left.
+- AC53. A month can be printed, without buttons.
+- AC54. Three text sizes, and the click sound on or off. Both are remembered in that browser.
+- AC55. Starting a new month saves a backup file to Downloads by itself, without asking.
+- AC56. Every backup file holds everything: all months, incomes, payments, categories and expenses. It can be loaded on another device.
+- AC57. After the first visit the app opens without internet. A new version replaces the old one as a whole.
 
 ## Questions for the owner
 Approved with all recommendations accepted. 5 and 6 (who checks the text, who makes backups) are still unanswered; they do not block the build.

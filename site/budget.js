@@ -184,8 +184,36 @@ export function monthFigures(data, month) {
 
 export const moneyLeft = (data) => monthFigures(data, data.month).left;
 
-export function lastExpense(data) {
-  return data.expenses.findLast((e) => monthOf(e.date) === data.month) ?? null;
+/** Whole shekels, in agorot, she can spend each day until the month ends, today included. 0 when it says nothing. */
+export function perDay(data, now) {
+  if (monthOf(dateKey(now)) !== data.month) return 0;
+  const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate() + 1;
+  return days > 1 ? Math.max(0, Math.floor(moneyLeft(data) / days / 100) * 100) : 0;
+}
+
+/** Spending by category, largest first, beside the month before it in her list, if there is one. */
+export function spendingByCategory(data, month) {
+  const months = allMonths(data);
+  const previous = months[months.indexOf(month) + 1] ?? null;
+  const totals = new Map();
+  const add = (which, field) => {
+    for (const { category, amountAgorot } of monthFigures(data, which).expenses) {
+      const row = totals.get(category) ?? { category, amountAgorot: 0, before: 0 };
+      row[field] += amountAgorot;
+      totals.set(category, row);
+    }
+  };
+  add(month, 'amountAgorot');
+  if (previous) add(previous, 'before');
+  return { previous, rows: [...totals.values()].sort((a, b) => b.amountAgorot - a.amountAgorot || b.before - a.before) };
+}
+
+/** Days an expense can have: the open month up to today, newest first. */
+export function openDays(data, now) {
+  const today = dateKey(now);
+  // With the PC's clock set back, only the first day is sure to be in the open month.
+  const last = monthOf(today) === data.month ? Number(today.slice(8)) : 1;
+  return Array.from({ length: last }, (_, i) => `${data.month}-${String(last - i).padStart(2, '0')}`);
 }
 
 // --- Changes ---
@@ -234,22 +262,36 @@ export function startMonth(data, { from, base, incomes, now }) {
 const knowsCategory = (data, category) => BUILT_IN_CATEGORIES.includes(category)
   || data.categories.some((c) => c.id === category);
 
-export function addExpense(data, { id, amountAgorot, category, note, now }) {
+/** Without a `date`, the expense is from today. */
+export function addExpense(data, { id, amountAgorot, category, note, now, date = null }) {
   if (isNewMonth(data, now)) return { error: 'newMonth' };
   const trimmed = note.trim();
   if (!knowsCategory(data, category)) return { error: 'noCategory' };
   if (lengthOf(trimmed) > MAX_NOTE) return { error: 'noteTooLong' };
-  // If the PC's clock has jumped back, stay in the open month rather than change a closed one.
-  const today = dateKey(now);
-  const date = monthOf(today) === data.month ? today : `${data.month}-01`;
-  const expense = { id, amountAgorot, category, date, note: trimmed };
+  const days = openDays(data, now);
+  if (date && !days.includes(date)) return { error: 'changed' };
+  const expense = { id, amountAgorot, category, date: date ?? days[0], note: trimmed };
   return { data: { ...data, expenses: [...data.expenses, expense] } };
 }
 
-/** Deletes only if `id` is still the open month's last expense, so she never deletes one she was not shown. */
-export function deleteLastExpense(data, id) {
-  const expense = lastExpense(data);
-  if (expense?.id !== id) return { error: 'changed' };
+// Only expenses of the open month change: a finished month stays as it was. `base` is the expense
+// as she was shown it, so a change from another tab is never overwritten.
+const shownExpense = (data, base) => data.expenses.find((e) => e.id === base.id
+  && monthOf(e.date) === data.month && JSON.stringify(e) === JSON.stringify(base));
+
+export function changeExpense(data, { base, amountAgorot, category, note, date, now }) {
+  const expense = shownExpense(data, base);
+  if (!expense || (date !== base.date && !openDays(data, now).includes(date))) return { error: 'changed' };
+  if (category !== base.category && !knowsCategory(data, category)) return { error: 'noCategory' };
+  const trimmed = note.trim();
+  if (lengthOf(trimmed) > MAX_NOTE) return { error: 'noteTooLong' };
+  const changed = { ...expense, amountAgorot, category, date, note: trimmed };
+  return { data: { ...data, expenses: data.expenses.map((e) => (e === expense ? changed : e)) } };
+}
+
+export function deleteExpense(data, base) {
+  const expense = shownExpense(data, base);
+  if (!expense) return { error: 'changed' };
   const index = data.expenses.indexOf(expense);
   return { data: { ...data, expenses: data.expenses.filter((e) => e !== expense) }, undo: { expense, index } };
 }

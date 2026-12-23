@@ -24,6 +24,7 @@
           <button type="button" class="help" id="helpLeft-button" aria-labelledby="helpLeft-button left-label" data-help="helpLeft" aria-controls="helpLeft" aria-expanded="false" data-t-label="help">?</button>
         </div>
         <p id="left"></p>
+        <p id="per-day"></p>
       </div>
       <p class="help-text" id="helpLeft" data-t="helpLeft" hidden></p>
       <ul id="summary">
@@ -56,6 +57,10 @@
           <p class="error" id="category-error"></p>
         </fieldset>
         <div class="field">
+          <label for="day" data-t="day"></label>
+          <select id="day"></select>
+        </div>
+        <div class="field">
           <div class="with-help">
             <label for="note" id="note-label" data-t="note"></label>
             <button type="button" class="help" id="helpNote-button" aria-labelledby="helpNote-button note-label" data-help="helpNote" aria-controls="helpNote" aria-expanded="false" data-t-label="help">?</button>
@@ -75,7 +80,7 @@
       </div>
 
       <div class="more">
-        <button type="button" id="delete-last" hidden></button>
+        <button type="button" id="open-summary" data-t="monthSummary"></button>
         <button type="button" id="open-income" data-t="myIncome"></button>
         <button type="button" id="open-payments" data-t="payments"></button>
         <button type="button" id="open-months" data-t="allMonths"></button>
@@ -159,6 +164,10 @@
       <p class="message" role="status" data-message></p>
       <p id="month-left"></p>
       <ul class="rows" id="month-sums"></ul>
+      <button type="button" id="print" data-t="print"></button>
+      <h2 data-t="whereMoney"></h2>
+      <p id="month-compare"></p>
+      <ul id="month-categories"></ul>
       <h2 data-t="expenses"></h2>
       <p id="month-empty" data-t="noExpenses"></p>
       <ul class="rows" id="month-expenses"></ul>
@@ -176,9 +185,16 @@
     </section>
   </main>
 
-  <footer role="group" aria-labelledby="background-label">
-    <p id="background-label" data-t="background"></p>
-    <div id="backgrounds"></div>
+  <footer>
+    <div role="group" aria-labelledby="background-label">
+      <p id="background-label" data-t="background"></p>
+      <div id="backgrounds"></div>
+    </div>
+    <div role="group" aria-labelledby="size-label">
+      <p id="size-label" data-t="size"></p>
+      <div id="sizes"></div>
+    </div>
+    <button type="button" id="sound"></button>
   </footer>
   <p class="credit" lang="en" dir="ltr">
     <a id="credit" href="https://github.com/HaimW" target="_blank" rel="noopener noreferrer" data-t="credit"></a>
@@ -222,6 +238,40 @@
       <button class="main" data-t="save"></button>
     </form>
     <button type="button" data-close data-t="cancel"></button>
+  </dialog>
+
+  <dialog id="expense-dialog" aria-labelledby="expense-dialog-title">
+    <h2 id="expense-dialog-title" data-t="changeExpense"></h2>
+    <p class="message" role="status" data-message></p>
+    <form id="expense-edit" novalidate autocomplete="off">
+      <div class="field">
+        <label for="edit-amount" data-t="amount"></label>
+        <div class="amount">
+          <input id="edit-amount" type="text" inputmode="decimal" dir="ltr" autocomplete="off" aria-describedby="edit-amount-error">
+          <span data-t="currency"></span>
+        </div>
+        <p class="error" id="edit-amount-error"></p>
+      </div>
+      <div class="field">
+        <label for="edit-category" data-t="category"></label>
+        <select id="edit-category" aria-describedby="edit-category-error"></select>
+        <p class="error" id="edit-category-error"></p>
+      </div>
+      <div class="field">
+        <label for="edit-day" data-t="day"></label>
+        <select id="edit-day"></select>
+      </div>
+      <div class="field">
+        <label for="edit-note" data-t="note"></label>
+        <input id="edit-note" type="text" dir="auto" autocomplete="off" aria-describedby="edit-note-error">
+        <p class="error" id="edit-note-error"></p>
+      </div>
+      <button class="main" data-t="save"></button>
+    </form>
+    <div class="answers">
+      <button type="button" data-close data-t="cancel"></button>
+      <button type="button" class="danger" id="delete-expense" data-t="deleteExpense"></button>
+    </div>
   </dialog>
 
   <dialog id="confirm-dialog" aria-labelledby="confirm-text">

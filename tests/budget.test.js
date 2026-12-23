@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  addCategory, addExpense, addPayment, allMonths, changePayment, dateKey, deleteLastExpense,
-  isNewMonth, isValidData, lastExpense, moneyLeft, monthFigures, paymentsTotal, readData,
-  nextIncomes, removeCategory, removePayment, renameCategory, restoreExpense, setIncomes, skipsMonths, startMonth,
+  addCategory, addExpense, addPayment, allMonths, changeExpense, changePayment, dateKey, deleteExpense,
+  isNewMonth, isValidData, moneyLeft, monthFigures, openDays, paymentsTotal, perDay, readData,
+  nextIncomes, removeCategory, removePayment, renameCategory, restoreExpense, setIncomes, skipsMonths, spendingByCategory, startMonth,
 } from '../site/budget.js';
 import { id, income, invalidData, sample, version1 } from './helpers.js';
 
@@ -127,7 +127,7 @@ test('AC42: the old "household bills" is no longer offered, but expenses recorde
   const data = sample();
   data.expenses.at(-1).category = 'bills';
   assert.ok(isValidData(data));
-  const deleted = deleteLastExpense(data, id(4));
+  const deleted = deleteExpense(data, data.expenses.find((e) => e.id === id(4)));
   assert.deepEqual(restoreExpense(deleted.data, deleted.undo).data, data);
   assert.equal(addExpense(sample(), expense(5, { category: 'propertyTax' })).error, undefined);
 });
@@ -211,7 +211,7 @@ test('AC28: rename keeps expenses, remove only when unused', () => {
   assert.equal(renameCategory(sample(), { id: id(9), title: 'x' }).error, 'changed');
   assert.equal(removeCategory(sample(), id(1)).error, 'categoryInUse');
   assert.equal(removeCategory(sample(), id(9)).error, 'changed');
-  const unused = deleteLastExpense(sample(), id(4)).data;
+  const unused = deleteExpense(sample(), sample().expenses.find((e) => e.id === id(4))).data;
   assert.deepEqual(removeCategory(unused, id(1)).data.categories, []);
 });
 
@@ -240,21 +240,20 @@ test('AC29-AC31: monthly payments', () => {
 
 test('AC32: delete last, then undo restores the same record in the same place', () => {
   const data = freeze(sample());
-  assert.equal(lastExpense(data).id, id(4));
-  const deleted = deleteLastExpense(data, id(4));
+  const deleted = deleteExpense(data, data.expenses.find((e) => e.id === id(4)));
   assert.equal(deleted.data.expenses.length, 2);
   assert.deepEqual(restoreExpense(deleted.data, deleted.undo).data, data);
 });
 
 test('AC32: undo is refused when its month is not in the data any more', () => {
-  const deleted = deleteLastExpense(sample(), id(4));
+  const deleted = deleteExpense(sample(), sample().expenses.find((e) => e.id === id(4)));
   assert.equal(restoreExpense(withBudget(1, january), deleted.undo).error, 'undoFailed');
   const { data } = startMonth(deleted.data, { from: '2026-12', base: sample().incomes, incomes: income(1), now: january });
   assert.equal(restoreExpense(data, deleted.undo).error, 'undoFailed', 'AC35: a finished month never changes');
 });
 
 test('AC32: undo keeps what another tab saved in between', () => {
-  const deleted = deleteLastExpense(sample(), id(4));
+  const deleted = deleteExpense(sample(), sample().expenses.find((e) => e.id === id(4)));
   const other = addExpense(deleted.data, expense(5)).data;
   const restored = restoreExpense(other, deleted.undo).data;
   assert.deepEqual(restored.expenses.map((e) => e.id), [id(6), id(3), id(4), id(5)]);
@@ -265,11 +264,65 @@ test('AC32: undo keeps what another tab saved in between', () => {
   assert.equal(restoreExpense(removed, deleted.undo).error, 'undoFailed', 'its category is gone');
 });
 
-test('AC32: only the last expense of the open month, the one she was shown, is deleted', () => {
-  assert.equal(deleteLastExpense(sample(), id(3)).error, 'changed');
-  const { data } = startMonth(sample(), { from: '2026-12', base: sample().incomes, incomes: income(1), now: january });
-  assert.equal(lastExpense(data), null);
-  assert.equal(deleteLastExpense(data, id(4)).error, 'changed');
+test('AC35, AC49: an expense of a finished month cannot be changed or deleted', () => {
+  const old = sample().expenses[0];
+  const edit = { base: old, amountAgorot: 1, category: 'food', note: '', date: '2026-12-02', now: december };
+  assert.equal(deleteExpense(sample(), old).error, 'changed');
+  assert.equal(changeExpense(sample(), edit).error, 'changed');
+});
+
+test('AC49: any expense of this month can be changed, in its place', () => {
+  const data = freeze(sample());
+  const base = data.expenses[1];
+  const edit = (more) => changeExpense(data, { base, amountAgorot: 5000, category: 'water', note: ' x ', date: '2026-12-10', now: december, ...more });
+  const changed = edit().data;
+  assert.deepEqual(changed.expenses[1], { id: base.id, amountAgorot: 5000, category: 'water', date: '2026-12-10', note: 'x' });
+  assert.deepEqual([changed.expenses[0], changed.expenses[2]], [data.expenses[0], data.expenses[2]]);
+  assert.ok(isValidData(changed));
+  assert.equal(edit({ category: 'nope' }).error, 'noCategory');
+  assert.equal(edit({ note: 'a'.repeat(201) }).error, 'noteTooLong');
+  for (const date of ['2026-11-30', '2026-12-16', '2027-01-01', '']) assert.equal(edit({ date }).error, 'changed', date);
+  // Another tab changed or deleted it in between.
+  const args = { base, amountAgorot: 1, category: 'food', note: '', date: base.date, now: december };
+  assert.equal(changeExpense(changed, args).error, 'changed');
+  assert.equal(deleteExpense(changed, base).error, 'changed');
+  assert.equal(changeExpense(deleteExpense(data, base).data, args).error, 'changed');
+});
+
+test('AC42, AC49: an old household bill can be corrected and keep its category', () => {
+  const data = sample();
+  data.expenses[1].category = 'bills';
+  const edit = { base: data.expenses[1], amountAgorot: 7, category: 'bills', note: '', date: '2026-12-01', now: december };
+  assert.ok(isValidData(changeExpense(data, edit).data));
+});
+
+test('AC50: an expense can have an earlier day of the open month', () => {
+  assert.deepEqual(openDays(sample(), new Date(2026, 11, 3)), ['2026-12-03', '2026-12-02', '2026-12-01']);
+  assert.deepEqual(openDays(sample(), new Date(2026, 9, 20)), ['2026-12-01'], 'clock set back');
+  const add = (date) => addExpense(sample(), expense(9, { date }));
+  assert.equal(add('2026-12-02').data.expenses.at(-1).date, '2026-12-02');
+  assert.equal(add(null).data.expenses.at(-1).date, '2026-12-15');
+  for (const date of ['2026-12-16', '2026-11-30']) assert.equal(add(date).error, 'changed');
+});
+
+test('AC51: spending by category, beside the month before', () => {
+  const data = sample();
+  data.expenses.push({ id: id(5), amountAgorot: 600, category: 'food', date: '2026-12-05', note: '' });
+  assert.deepEqual(spendingByCategory(data, '2026-12'), { previous: '2026-11', rows: [
+    { category: 'food', amountAgorot: 1850, before: 0 },
+    { category: id(1), amountAgorot: 500, before: 0 },
+    { category: 'gifts', amountAgorot: 0, before: 7000 },
+  ] });
+  assert.deepEqual(spendingByCategory(data, '2026-10'), { previous: null, rows: [] });
+});
+
+test('AC52: money per day, whole shekels, today included', () => {
+  const data = withBudget(100000);
+  assert.equal(perDay(data, new Date(2026, 11, 22)), 10000);
+  assert.equal(perDay(data, new Date(2026, 11, 29)), 33300);
+  assert.equal(perDay(data, new Date(2026, 11, 31)), 0, 'the last day needs no division');
+  assert.equal(perDay(data, january), 0);
+  assert.equal(perDay(addExpense(data, expense(5, { amountAgorot: 200000 })).data, december), 0);
 });
 
 test('AC19: the shared validator', () => {

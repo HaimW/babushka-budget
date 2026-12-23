@@ -5,6 +5,8 @@ import { isValidData, readData } from './budget.js';
 export const DATA_KEY = 'babushka-budget:data';
 export const LANG_KEY = 'babushka-budget:lang';
 export const BACKGROUND_KEY = 'babushka-budget:background';
+export const SIZE_KEY = 'babushka-budget:size';
+export const SOUND_KEY = 'babushka-budget:sound';
 
 /** `getStorage` is a function because reading window.localStorage can itself throw. */
 export function createStore(getStorage, getNow = () => new Date()) {
@@ -51,7 +53,7 @@ export function createStore(getStorage, getNow = () => new Date()) {
     }
   }
 
-  // Her choices of language and background. Losing one is harmless, so failures are ignored.
+  // Her choices of language, background, text size and sound. Losing one is harmless, so failures are ignored.
   function loadChoice(key) {
     try {
       return getStorage().getItem(key);

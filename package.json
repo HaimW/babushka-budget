@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "stamp": "node tools/stamp.mjs",
     "test": "ls tests/*.test.js && node --test tests/*.test.js"
   }
 }
