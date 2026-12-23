@@ -1,0 +1,167 @@
+<!doctype html>
+<!-- No text here: every word comes from text.js through data-t (text) and data-t-label (aria-label). -->
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-t="appTitle"></title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <header class="langs" role="group" data-t-label="langGroup">
+    <button type="button" data-lang="he" lang="he" data-t="lang.he"></button>
+    <button type="button" data-lang="ru" lang="ru" data-t="lang.ru"></button>
+  </header>
+
+  <main>
+    <section id="view-home" hidden>
+      <div id="left-panel">
+        <h1 id="left-label"></h1>
+        <p id="left"></p>
+      </div>
+      <p id="payments-taken"></p>
+      <p class="message" role="status" data-message></p>
+      <button type="button" id="undo" hidden></button>
+
+      <form id="expense-form" novalidate autocomplete="off">
+        <div class="field">
+          <label for="amount" data-t="amount"></label>
+          <div class="amount">
+            <input id="amount" type="text" inputmode="decimal" dir="ltr" autocomplete="off" aria-describedby="amount-error">
+            <span data-t="currency"></span>
+          </div>
+          <p class="error" id="amount-error"></p>
+        </div>
+        <fieldset class="field" id="category" role="radiogroup" aria-labelledby="category-label" aria-describedby="category-error">
+          <legend id="category-label" data-t="category"></legend>
+          <div class="choices">
+            <div id="categories"></div>
+            <button type="button" id="add-own"><span aria-hidden="true">+</span> <span data-t="addOwn"></span></button>
+          </div>
+          <p class="error" id="category-error"></p>
+        </fieldset>
+        <div class="field">
+          <label for="note" data-t="note"></label>
+          <input id="note" type="text" dir="auto" autocomplete="off" aria-describedby="note-error">
+          <p class="error" id="note-error"></p>
+        </div>
+        <button class="main" data-t="saveExpense"></button>
+      </form>
+
+      <div class="more">
+        <button type="button" id="delete-last" hidden></button>
+        <button type="button" id="open-budget" data-t="changeBudget"></button>
+        <button type="button" id="open-backup" data-t="backup"></button>
+      </div>
+    </section>
+
+    <section id="view-budget" hidden>
+      <button type="button" id="budget-back" data-t="back"></button>
+      <form id="budget-form" novalidate autocomplete="off">
+        <h1><label for="budget" data-t="budgetQuestion"></label></h1>
+        <p class="message" role="status" data-message></p>
+        <div class="field">
+          <div class="amount">
+            <input id="budget" type="text" inputmode="decimal" dir="ltr" autocomplete="off" aria-describedby="budget-error">
+            <span data-t="currency"></span>
+          </div>
+          <p class="error" id="budget-error"></p>
+        </div>
+        <button class="main" data-t="saveBudget"></button>
+      </form>
+      <div class="more">
+        <button type="button" id="open-payments" data-t="payments"></button>
+        <div id="first-run-import">
+          <h2 data-t="haveCopy"></h2>
+          <p data-t="importHint"></p>
+          <button type="button" data-import data-t="import"></button>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-payments" hidden>
+      <button type="button" id="payments-back" data-t="back"></button>
+      <h1 tabindex="-1" data-t="payments"></h1>
+      <p class="message" role="status" data-message></p>
+      <p data-t="paymentHint"></p>
+      <ul class="rows" id="payments"></ul>
+      <p id="payments-total"></p>
+      <button type="button" class="main" id="add-payment" data-t="addPayment"></button>
+    </section>
+
+    <section id="view-backup" hidden>
+      <button type="button" id="backup-back" data-t="back"></button>
+      <h1 tabindex="-1" data-t="backup"></h1>
+      <p class="message" role="status" data-message></p>
+      <button type="button" class="main" id="export" data-t="export"></button>
+      <div class="more">
+        <p data-t="importHint"></p>
+        <button type="button" data-import data-t="import"></button>
+      </div>
+    </section>
+
+    <section id="view-unreadable" hidden>
+      <h1 tabindex="-1" data-t="unreadable"></h1>
+      <p class="message" role="status" data-message></p>
+      <p data-t="importHint"></p>
+      <button type="button" class="main" data-import data-t="import"></button>
+      <div class="more">
+        <p data-t="startOverHint"></p>
+        <button type="button" id="start-over" data-t="startOver"></button>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="category-dialog" aria-labelledby="category-dialog-title">
+    <h2 id="category-dialog-title" data-t="addOwn"></h2>
+    <p class="message" role="status" data-message></p>
+    <form id="category-form" novalidate autocomplete="off">
+      <div class="field">
+        <label for="category-title" id="category-title-label"></label>
+        <input id="category-title" type="text" dir="auto" autocomplete="off" aria-describedby="category-title-error">
+        <p class="error" id="category-title-error"></p>
+      </div>
+      <button class="main" data-t="save"></button>
+    </form>
+    <button type="button" data-close data-t="close"></button>
+    <div id="own-section">
+      <h2 data-t="ownList"></h2>
+      <ul class="rows" id="own-categories"></ul>
+    </div>
+  </dialog>
+
+  <dialog id="payment-dialog" aria-labelledby="payment-dialog-title">
+    <h2 id="payment-dialog-title"></h2>
+    <p class="message" role="status" data-message></p>
+    <form id="payment-form" novalidate autocomplete="off">
+      <div class="field">
+        <label for="payment-title" data-t="title"></label>
+        <input id="payment-title" type="text" dir="auto" autocomplete="off" aria-describedby="payment-title-error">
+        <p class="error" id="payment-title-error"></p>
+      </div>
+      <div class="field">
+        <label for="payment-amount" data-t="paymentAmount"></label>
+        <div class="amount">
+          <input id="payment-amount" type="text" inputmode="decimal" dir="ltr" autocomplete="off" aria-describedby="payment-amount-error">
+          <span data-t="currency"></span>
+        </div>
+        <p class="error" id="payment-amount-error"></p>
+      </div>
+      <button class="main" data-t="save"></button>
+    </form>
+    <button type="button" data-close data-t="cancel"></button>
+  </dialog>
+
+  <dialog id="confirm-dialog" aria-labelledby="confirm-text">
+    <p id="confirm-text"></p>
+    <div class="answers">
+      <button type="button" data-close autofocus data-t="cancel"></button>
+      <button type="button" id="confirm-yes"></button>
+    </div>
+  </dialog>
+
+  <input type="file" id="file" accept=".json,application/json" hidden>
+</body>
+</html>

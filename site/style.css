@@ -1,0 +1,153 @@
+/* Logical properties only, so the same rules work right to left and left to right.
+   1rem is 20px at Chrome's default text size. */
+:root {
+  --text: #111;
+  --line: #595959;
+  --action: #0b3d91;
+  --bad: #8b0000;
+  --good: #0a4d1c;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html { font-size: 125%; }
+
+body {
+  margin: 0;
+  padding: 0.6rem 1rem 2rem;
+  font: 1rem/1.4 "Segoe UI", Arial, sans-serif;
+  color: var(--text);
+  background: #fff;
+}
+
+body > * { max-inline-size: 640px; }
+header, main { margin-inline: auto; }
+
+h1, h2, p, ul { margin: 0; padding: 0; }
+h1 { font-size: 1.4rem; line-height: 1.3; }
+h2 { font-size: 1.2rem; line-height: 1.3; }
+p, h1, h2, li, label, button { overflow-wrap: anywhere; }
+
+section, form, .more, dialog[open], #first-run-import, #own-section { display: grid; gap: 0.8rem; }
+section > *, form > *, .more > *, dialog > * { min-inline-size: 0; }
+.more { margin-block-start: 0.8rem; padding-block-start: 1rem; border-block-start: 2px solid var(--line); }
+
+/* Controls */
+button {
+  min-block-size: 2.8rem;
+  padding: 0.4rem 0.8rem;
+  font: inherit;
+  font-size: 1.2rem;
+  line-height: 1.25;
+  color: var(--action);
+  background: #fff;
+  border: 2px solid var(--action);
+  border-radius: 0.4rem;
+  cursor: pointer;
+}
+button:hover { background: #e8eefa; }
+button.main {
+  inline-size: 100%;
+  min-block-size: 3.6rem;
+  font-weight: 700;
+  color: #fff;
+  background: var(--action);
+}
+button:disabled { opacity: 0.5; cursor: default; }
+button.main:hover { background: #072a66; }
+
+input[type="text"] {
+  inline-size: 100%;
+  min-block-size: 2.8rem;
+  padding: 0.3rem 0.6rem;
+  font: inherit;
+  font-size: 1.2rem;
+  color: inherit;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 0.4rem;
+}
+[aria-invalid="true"], [aria-invalid="true"] .choice { border-color: var(--bad) !important; }
+
+:focus-visible, .choice:has(:focus-visible) { outline: 4px solid #000; outline-offset: 2px; }
+h1:focus, .choice input:focus-visible { outline: none; }
+
+.langs { display: flex; gap: 0.6rem; margin-block-end: 0.8rem; }
+.langs [aria-pressed="true"] { color: #fff; background: var(--action); font-weight: 700; }
+
+[id$="-back"], dialog > [data-close] { justify-self: start; }
+
+/* Money left */
+#left-panel { padding: 0.6rem 1rem; border: 3px solid var(--action); border-radius: 0.4rem; }
+#left-panel h1 { font-size: 1.2rem; font-weight: 400; }
+#left { font-size: 3.2rem; font-weight: 700; line-height: 1.2; }
+#left-panel.over { border: 6px solid var(--bad); }
+#left-panel.over #left { font-size: 1.8rem; color: var(--bad); }
+#left-panel.over #left::before { content: "⚠ " / ""; }
+.nowrap { white-space: nowrap; }
+#payments-taken:empty { display: none; }
+
+/* Messages stay until her next action. An empty one stays in the page so changes are read aloud. */
+.message, .error { font-weight: 700; }
+.message, #left-panel { scroll-margin-block: 0.5rem; }
+.message:not(:empty) { padding: 0.6rem 0.8rem; color: var(--good); border: 3px solid; border-radius: 0.4rem; }
+.message.bad:not(:empty), .error { color: var(--bad); }
+.message:empty { margin-block-end: -0.8rem; }
+.message.bad:not(:empty)::before, .error:not(:empty)::before { content: "⚠ " / ""; }
+
+/* Fields */
+.field { display: grid; gap: 0.3rem; }
+label, legend { font-size: 1.2rem; }
+h1 label { font-size: inherit; }
+.amount { display: flex; align-items: center; gap: 0.5rem; font-size: 1.4rem; }
+.amount input { max-inline-size: 12rem; }
+
+fieldset { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+legend { padding: 0; margin-block-end: 0.3rem; }
+.choices, #categories { display: grid; gap: 0.5rem; }
+#categories { grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); }
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-block-size: 2.8rem;
+  min-inline-size: 0;
+  padding: 0.3rem 0.7rem;
+  font-size: 1.1rem;
+  line-height: 1.2;
+  border: 2px solid var(--line);
+  border-radius: 0.4rem;
+  cursor: pointer;
+}
+.choice span { min-inline-size: 0; }
+.choice:has(:checked) { border-color: var(--action); background: #e8eefa; font-weight: 700; }
+.choice input { flex: none; inline-size: 1.3rem; block-size: 1.3rem; margin: 0; accent-color: var(--action); }
+
+/* Lists */
+.rows { list-style: none; display: grid; gap: 0.6rem; }
+.rows li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block-end: 0.6rem;
+  border-block-end: 1px solid var(--line);
+}
+.rows .what { flex: 1 1 10rem; min-inline-size: 0; font-size: 1.2rem; }
+#payments-total { font-size: 1.2rem; font-weight: 700; }
+
+/* Dialogs */
+dialog {
+  inline-size: calc(100% - 2rem);
+  max-block-size: calc(100% - 1rem);
+  padding: 1rem;
+  color: inherit;
+  border: 4px solid var(--action);
+  border-radius: 0.4rem;
+  overflow-y: auto;
+}
+dialog::backdrop { background: rgb(0 0 0 / 60%); }
+#confirm-text { font-size: 1.2rem; }
+.answers { display: flex; flex-wrap: wrap; gap: 0.8rem; }
+#confirm-yes { color: var(--bad); border-color: var(--bad); }

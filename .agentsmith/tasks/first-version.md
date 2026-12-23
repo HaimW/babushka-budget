@@ -1,9 +1,10 @@
 # First version of Babushka Budget
-Status: blocked, waiting for owner approval (no app code written)      Path: complex (new app, money, data format that is hard to change later)
-Iteration: 0 of 3
+Status: done on branch `first-version`, not committed; release steps are left to the owner      Path: complex (new app, money, data format that is hard to change later)
+Iteration: 1 of 3
 
 ## Request
 Plan the first version from README.md. Plan only, no app code. First slice: set a monthly budget, add an expense, show the money left this month, switch language, export and import a backup.
+Added by the owner after the first draft: her own categories with a title, and titled monthly payments such as rent.
 
 ## Outcome
 An elderly woman sees how much of her monthly money is left, without doing sums. In Hebrew or Russian she sets a budget once, records each expense, sees what is left, and can save and restore a backup.
@@ -14,14 +15,15 @@ An elderly woman sees how much of her monthly money is left, without doing sums.
 - Browser-free logic modules, tested with `node --test`.
 
 ## Scope
-In: set and change the monthly budget; add an expense (amount, category, optional note); money left this month; language switch; backup export and import; large text, high contrast.
-Out of this slice: edit, delete and undo; expense list or history; reports; managing categories; choosing a date; offline use; reminders. README's permanent non-goals also apply.
+In: set and change the monthly budget; titled monthly payments; her own categories; add an expense (amount, category, optional note); money left this month; language switch; backup export and import; large text, high contrast.
+Also in (approved): delete last expense with undo; start over when data is unreadable.
+Out of this slice: editing, or deleting any expense other than the last; expense list or history; reports; changing the six built-in categories; titled income; choosing a date; offline use; reminders. README's permanent non-goals also apply.
 
 ## Acceptance criteria
 Budget
 - AC1. First run with no data asks for a budget and shows no "money left" figure (not 0).
 - AC2. Saving a valid budget stores whole agorot, shows the money left, and survives a reload.
-- AC3. Changing the budget keeps this month's expenses; money left = new budget minus their sum.
+- AC3. Changing the budget keeps this month's expenses; money left = new budget minus monthly payments and this month's expenses.
 - AC4. The budget carries over to later months until changed. Unspent money is not added to the next month.
 
 Add expense
@@ -32,19 +34,19 @@ Add expense
 - AC9. A double click on Save, or holding Enter, records one expense, and the success message stays. Two deliberate identical expenses still work.
 
 Money left
-- AC10. Money left = budget minus this month's expenses, in integer agorot. 100.00 minus 0.10 and 0.20 shows 99.70.
+- AC10. Money left = budget minus all monthly payments minus this month's expenses, in integer agorot. 100.00 minus 0.10 and 0.20 shows 99.70.
 - AC11. "This month" is the calendar month in the PC's local time. An expense at 23:59 on the last day does not count after 00:00. Older expenses stay stored.
 - AC12. A tab left open or returned to across a month boundary shows the new month without a manual reload.
 - AC13. Overspending is allowed and shown in words ("over budget by X"), not only by colour or a minus sign. Exactly 0 is not overspent.
 
 Language
-- AC14. One visible control switches Hebrew/Russian from any screen, each language named in itself. All visible text changes, including errors and categories.
+- AC14. One visible control switches Hebrew/Russian from any screen, each language named in itself. All visible text changes, including errors and built-in categories. Titles and notes she typed stay as typed.
 - AC15. Hebrew is RTL and Russian is LTR; the choice survives a reload. Amounts and signs read correctly in both.
 - AC16. A test fails if the two languages' text keys differ.
 - AC17. At 1366x768 and at 200% Chrome zoom, both languages have no horizontal scroll or clipped text (vertical scroll is fine), and everything works by keyboard with visible focus.
 
 Backup
-- AC18. Export downloads a dated file with the budget, all expenses and a format version. Export, clear storage, import restores identical figures.
+- AC18. Export downloads a dated file with the budget, monthly payments, her own categories, all expenses and a format version. Export, clear storage, import restores identical figures.
 - AC19. A file that is not JSON, is from another app, has an unknown version or contains any invalid record is rejected whole with a plain message. Existing data is unchanged.
 - AC20. A valid import over existing data first warns that it replaces everything. Cancel changes nothing.
 - AC21. The same file can be chosen again after a cancel or an error.
@@ -57,29 +59,48 @@ Added after design review
 - AC24. Import is reachable on first run, before a budget is set (new PC or cleared Chrome data).
 - AC25. With two tabs open, a save in one never overwrites what the other saved earlier.
 
+Her own categories
+- AC26. From Home she can add a category by typing a title. It is selected at once, stays in the list, and survives a reload. What she already typed in the expense form stays.
+- AC27. A title is 1-30 characters after trimming. Empty, too long, or the same as an existing category (ignoring upper/lower case, in either language) is rejected with a plain message. At most 12 of her own.
+- AC28. She can rename her own category, and earlier expenses follow the new title. She can remove it only if no expense uses it; otherwise the app says why.
+
+Monthly payments
+- AC29. She can add, change and remove a monthly payment with a title and an amount. Titles follow the length rule and amounts follow AC6 and AC7. At most 20.
+- AC30. Each payment is taken off in full from the first day of every month until changed or removed. A change applies to the current month at once. Removing asks for confirmation.
+- AC31. When payments exist, Home shows their total under the money left, so the figure is explained. If payments alone exceed the budget, AC13's wording applies.
+
+Approved with the plan
+- AC32. While this month has an expense, Home offers "delete last expense", showing its amount and category. Deleting updates the money left at once and shows an Undo button, which restores the identical expense in the same place. Undo stays until the next save, delete, import or reload.
+- AC33. On the unreadable-data screen she can choose "start over". It asks for confirmation, with Cancel focused, before replacing the data with nothing. Cancel changes nothing. This and a confirmed import are the only ways unreadable data is overwritten.
+
 ## Questions for the owner
-Approving the plan without comments accepts the recommendations.
-1. Add "delete last expense, with undo" to this slice? Without it, 500 typed instead of 50 stays wrong all month. All three specialists recommend yes. It needs no data format change. Not in the criteria above until approved.
-2. Add a confirmed "start over" for unreadable data? Without it, damaged data and no backup leaves her stuck. Recommended: yes. This would relax AC23.
+Approved with all recommendations accepted. 5 and 6 (who checks the text, who makes backups) are still unanswered; they do not block the build.
+1. Add "delete last expense, with undo" to this slice? Without it, 500 typed instead of 50 stays wrong all month. All three specialists recommend yes. It needs no data format change. Approved: see AC32.
+2. Add a confirmed "start over" for unreadable data? Without it, damaged data and no backup leaves her stuck. Recommended: yes. Approved: see AC33.
 3. Language on first start? Recommended: Russian if Chrome is in Russian, otherwise Hebrew.
-4. Categories: groceries, health and pharmacy, household bills, transport, gifts and family, other. Right for her? Hard to remove one later.
+4. Categories: groceries, health and pharmacy, household bills, transport, gifts and family, other. Right for her? Hard to remove one later. She can now add her own.
 5. Who checks the Hebrew and Russian text? The draft below needs a native reader, especially the Hebrew feminine forms.
 6. Who makes backups, and where is a copy kept outside this PC? The app will not remind her in this slice.
+7. Monthly payments are money going out only (rent, phone). Income such as a pension is not listed separately: the monthly budget is already the total she has. Recommended: keep it so. Adding income too would mean two ways to enter the same money.
 
 ## Screens (ux-ui-designer)
-Three views. Adding an expense is on Home, so the daily task needs no navigation.
-- Budget: question, amount, Save. Opens on first run, or from "change monthly amount" on Home (then prefilled, with Back). First run also offers restore from a file.
+Four views. Adding an expense is on Home, so the daily task needs no navigation.
+- Budget: question, amount, Save. Opens on first run, or from "change monthly amount" on Home (then prefilled, with Back, and a secondary button to Monthly payments). First run also offers restore from a file.
 - Home: money left (largest text), message area, amount, category, optional note, Save expense. Below, two secondary buttons: change monthly amount, backup.
+- Monthly payments: list of titles and amounts with Change and Remove, the total, and "Add a payment" (main action). Reached from Budget, so Home gets no extra button. A hint says not to enter these again as expenses.
+- Own category: "Add your own" is the last item in the category group on Home. It opens an in-page dialog with one title field and Save; below it, her own categories with Rename and Remove.
 - Backup: Back, save a copy (main action), restore from a file (secondary).
 
 ```
 [ עברית | Русский ]
 Left this month (December)
        1250.50 ₪
+Monthly payments taken off: 2000.00 ₪
 (message area)
 How much?  [________] ₪
 What for?  ( ) Groceries ( ) Health ( ) Bills
            ( ) Transport ( ) Gifts  ( ) Other
+           [+ Add your own]
 Note (optional) [______________]
 [        SAVE EXPENSE          ]
 [Change monthly amount] [Backup]
@@ -113,6 +134,14 @@ Draft text (Hebrew / Russian), all to be checked by a native reader
 - Save expense: שמירת ההוצאה / Записать расход
 - Saved: נשמר: {x}, {cat} / Записано: {x}, {cat}
 - Categories: אוכל וקניות, בריאות ותרופות, חשבונות הבית, נסיעות, מתנות ומשפחה, אחר / Продукты, Здоровье и аптека, Коммунальные услуги, Транспорт, Подарки и семья, Другое
+- Add your own: הוספת נושא משלך / Добавить своё
+- Title: שם / Название
+- Title taken: השם הזה כבר קיים / Такое название уже есть
+- Category in use: אי אפשר להסיר, יש הוצאות בנושא הזה / Нельзя убрать: есть расходы с этим названием
+- Monthly payments: תשלומים קבועים בכל חודש / Постоянные платежи каждый месяц
+- Taken off: תשלומים קבועים שכבר ירדו: {x} / Постоянные платежи уже вычтены: {x}
+- Add payment: הוספת תשלום / Добавить платёж
+- Payment hint: את התשלומים האלה לא צריך לרשום שוב כהוצאה. / Эти платежи не нужно записывать ещё раз как расход.
 - Change amount: שינוי הסכום לחודש / Изменить сумму на месяц
 - Backup: עותק לשמירה / Копия данных
 - Export: שמירת עותק בקובץ / Сохранить копию в файл
@@ -131,12 +160,12 @@ Draft text (Hebrew / Russian), all to be checked by a native reader
 
 ## Files (frontend-engineer)
 `site/`
-- `index.html`: the three views and the import dialog
+- `index.html`: the four views and the dialogs
 - `style.css`: logical properties only
 - `main.js`: the only file that touches the page: events, display, focus, download and file reading
 - `text.js`: all Hebrew and Russian text
 - `money.js`: parse and format amounts
-- `budget.js`: data shape, validator, add expense, set budget, money left
+- `budget.js`: data shape, validator, add expense, set budget, own categories, monthly payments, money left
 - `store.js`: load and save
 - `backup.js`: build and check backup files
 
@@ -145,20 +174,24 @@ Draft text (Hebrew / Russian), all to be checked by a native reader
 ## Data format
 Key `babushka-budget:data`:
 ```json
-{"version":1,"budgetAgorot":350000,"expenses":[
+{"version":1,"budgetAgorot":350000,
+ "categories":[{"id":"<uuid>","title":"Cat"}],
+ "monthlyPayments":[{"id":"<uuid>","title":"Rent","amountAgorot":200000}],
+ "expenses":[
   {"id":"<uuid>","amountAgorot":1250,"category":"food","date":"2026-12-31","note":""}]}
 ```
 Key `babushka-budget:lang`: `"he"` or `"ru"`.
 - One data key, so a save fully succeeds or leaves the old data. Every save re-reads storage first; a `storage` event refreshes other tabs without clearing their forms.
 - `date` is the local calendar date as text, never `toISOString()`, so clock or timezone changes cannot move an expense to another month.
-- `category` is a fixed key, not translated text. Array order is entry order. Notes: up to 200 characters.
+- `category` is a built-in key or the id of one of her own categories, never a title, so renaming is safe. `categories` holds only her own. Both lists may be empty but are always present.
+- Monthly payments are not copied into `expenses`; they are subtracted when the money left is calculated. Array order is entry order. Notes: up to 200 characters.
 - Loading returns empty, ok or unreadable. Normal saves are refused when unreadable.
 
 Backup file
 - Name: `babushka-budget-backup-YYYY-MM-DD-HHMM.json`. Already ignored by git.
 - Content: the stored object plus `"app":"babushka-budget"` and `"exportedOn":"YYYY-MM-DD"`.
-- Storage and import share one validator. The first failure rejects the whole file: over 20 MB, wrong app or version, amounts not whole agorot from 1 to 100,000,000, repeated id, unknown category, impossible date, note too long, missing or unknown fields.
-- A new field or category raises the version; older versions stay importable.
+- Storage and import share one validator. The first failure rejects the whole file: over 20 MB, wrong app or version, amounts not whole agorot from 1 to 100,000,000, repeated id, bad or repeated title, a category that is neither built in nor in the file, impossible date, note too long, missing or unknown fields.
+- These lists are part of version 1, since nothing has shipped yet. After release, a new field or built-in category raises the version; older versions stay importable.
 
 Money
 - Accept `^\d+(?:[.,]\d{1,2})?$` after trimming; compute in integers. "12." and ".5" are rejected.
@@ -172,27 +205,33 @@ Behaviour
 ## Build steps
 On a branch, because every green push to `main` publishes the site.
 1. `money.js` with tests (AC6, 7, 10)
-2. `budget.js` with tests (AC1-5, 10, 11, 13), including several timezones
+2. `budget.js` with tests (AC1-5, 10, 11, 13, 26-31), including several timezones
 3. `store.js` with tests (AC2, 22, 23, 25)
 4. `backup.js` with tests (AC18, 19)
 5. `text.js` with the matching-keys test (AC16)
 6. Page shell, language switch, budget view, money left
-7. Add expense
+7. Add expense, then own categories, then monthly payments
 8. Export and import
 9. Failure messages, month change, keyboard and zoom pass
 10. `code-reviewer` on the diff, native reader on the text, then merge and deploy
 
-Steps 1-5 are checked with `npm test`. Steps 6-9 also need a manual check in Chrome: AC8, 9, 12, 14, 15, 17, 20, 21, 24, and the visible side of the others. Final check on her PC: set a budget, add two expenses, mistype an amount, save and restore a copy without help.
+Steps 1-5 are checked with `npm test`. Steps 6-9 also need a manual check in Chrome: AC8, 9, 12, 14, 15, 17, 20, 21, 24, 26, 28-31, and the visible side of the others. Final check on her PC: set a budget, add a monthly payment and her own category, add two expenses, mistype an amount, save and restore a copy without help.
 
 ## Findings by role
 - product-manager: scope and AC1-AC23. Was briefed with "phone"; the coordinator corrected its criteria to a Windows PC.
 - ux-ui-designer: three views, sizes, text. Raised AC24 and AC25.
 - frontend-engineer: files, data format, build order. No changes needed to `package.json` or `ci.yml`.
+- coordinator: added own categories and monthly payments (AC26-AC31) after the owner's request. The specialists have not reviewed this part.
+
+- code-reviewer: approve with fixes; nothing that breaks ordinary use. Fixed by the coordinator: a slow double click could confirm "start over" (the confirm button now waits 1.5 seconds); delete and undo failed on Chrome older than 110; a slow first import could replace a newer choice; a store test that could not fail; text keys in code now tested; focus after changing a payment.
+- Accepted, not fixed: if another tab removes the category or payment being edited, Save keeps saying "changed" until she closes the dialog. Language buttons are blocked while a dialog is open. Two test gaps: NFC title cleanup and a redundant length check in `money.js`.
 
 ## Open risks
+- On a 1366x768 screen, Save expense is below the fold. Notes are stored and backed up but shown nowhere.
 - Clearing Chrome's data erases everything except backups. Changing the site address leaves the data behind.
 - The app cannot tell whether a download finished, so it says "sent to Downloads", not "saved".
-- Only the current budget is stored, so later reports could not show past months' budgets.
+- She may enter rent both as a monthly payment and as an expense, counting it twice. The hint and the Home line reduce this but cannot prevent it.
+- Only the current budget and payments are stored, so later reports could not show past months' budgets.
 - A wrong PC clock puts expenses in the wrong month.
 - Deploy fails until `site/` exists and Pages is set to "GitHub Actions" in the repository settings.
 - HANDOFF.md is out of date: it lists the device as open and says there is no GitHub remote, but `origin` is set.
@@ -200,3 +239,5 @@ Steps 1-5 are checked with `npm test`. Steps 6-9 also need a manual check in Chr
 ## Verification log
 - Planning only. The frontend-engineer ran the test script with a sample test in a scratch copy: passed on Node 24. CI uses Node 22, not tried.
 - Confirmed by the coordinator: `origin` remote is set, deploy runs only on `main`, the backup filename is ignored by git.
+- Build: `npm test` 40 of 40 pass on Node 24 (rerun by the coordinator); the frontend-engineer also ran them on Node 22. Browser script, 17 scenarios in headless Chromium, no failures (rerun by the coordinator). 200% zoom was simulated by a half-size window. Not checked: Windows Chrome, a screen reader, her PC.
+- After the review fixes: `npm test` 41 of 41 pass, the 17 browser scenarios pass, and the reviewer's own reproduction script shows the four problems fixed. The fixes themselves were not sent back to code-reviewer.
