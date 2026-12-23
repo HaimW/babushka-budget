@@ -82,3 +82,21 @@ test('AC47: what is not an amount is left alone, and never turns into another am
   assert.equal(paste('1,234.50'), '1,234.50');
   assert.equal(paste('1,00,0'), '1,00,0');
 });
+
+test('AC64: a sum is added up', () => {
+  const sums = { '25+40+12': 7700, '1,000+0.50': 100050, '25 + 40': 6500, '25+': 2500, '25 + ': 2500, '12,50+1': 1350 };
+  for (const [text, agorot] of Object.entries(sums)) assert.deepEqual(parseAmount(text), { agorot }, text);
+  for (const text of ['+', '+5', '5++5', '5+a', '5+0', '5-2', '5++']) assert.deepEqual(parseAmount(text), { error: 'badAmount' }, text);
+  assert.deepEqual(parseAmount('1,000,000+0.01'), { error: 'tooBig' });
+});
+
+test('AC64: commas appear in each number of a sum while typing', () => {
+  assert.equal(type('8000+1200'), '8,000+1,200|');
+  assert.equal(type('12,50+3,5'), '12.50+3.5|');
+  assert.equal(type('8000+<'), '8,000|');
+  assert.equal(type('+', '8,0|00'), '80+|0');
+  assert.equal(type('<', '8,000+|500'), '8,000|,500');
+  assert.equal(type('9', '1|,234+5'), '19|,234+5');
+  const { value } = tidyAmount({ value: '8000+12,50', caret: 10, typed: '', isPaste: true, commaMark: false });
+  assert.equal(value, '8,000+12.50');
+});

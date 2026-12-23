@@ -64,6 +64,17 @@ Progress checklist. Details and acceptance criteria: `.agentsmith/tasks/first-ve
 - [x] Works without internet
 - [x] Merged and deployed
 
+## More chosen suggestions
+- [x] Search all expenses
+- [x] Limit for a category
+- [x] Same again
+- [x] Money set aside
+- [x] Year overview
+- [x] Pictures for categories
+- [x] Calculator in the amount field
+- [x] Excel file of a month or a year
+- [x] Merged and deployed
+
 ## Release
 - [x] Hebrew and Russian checked by the owner
 - [x] Works in Chrome on a PC (owner)

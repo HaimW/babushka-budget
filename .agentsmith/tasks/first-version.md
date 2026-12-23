@@ -98,6 +98,15 @@ Second round, requested by the owner after the first release
 - AC55. Starting a new month saves a backup file to Downloads by itself, without asking.
 - AC56. Every backup file holds everything: all months, incomes, payments, categories and expenses. It can be loaded on another device.
 - AC57. After the first visit the app opens without internet. A new version replaces the old one as a whole.
+- AC58. Data format 3 adds `limits` and `goals`. Formats 1 and 2, stored or in a backup file, are upgraded when read, and rewritten only by her next change.
+- AC59. A category can have a monthly limit. Home shows what is left of each. From 80% it says so after saving, above the limit it says by how much. Saving an expense is never refused. The limit stays for the next months.
+- AC60. Up to 6 savings goals. Putting money in lowers this month's money left, taking it out raises it. Not more than is left this month, or than is in the goal. Removing a goal returns its money to this month. Finished months never change.
+- AC61. Search finds expenses of all months by the note and the category name, in either language, with their number and total. It shows the newest 100.
+- AC62. Year overview: income, what went out (payments and expenses), set aside and left for each month, with totals. One year at a time, printable.
+- AC63. "Same again" fills the form from an earlier expense. Nothing is saved until she presses Save.
+- AC64. Amount fields add up sums such as 25+40+12 and show the result while she types.
+- AC65. A month or a year can be saved as an Excel file with sums, categories and expenses, in the language on screen.
+- AC66. Every category has a picture beside its name. It is not read aloud.
 
 ## Questions for the owner
 Approved with all recommendations accepted. 5 and 6 (who checks the text, who makes backups) are still unanswered; they do not block the build.

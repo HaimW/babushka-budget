@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MAX_BACKUP_BYTES, buildBackup, readBackup } from '../site/backup.js';
-import { invalidData, sample, version1 } from './helpers.js';
+import { invalidData, sample, version1, version2 } from './helpers.js';
 
 const now = new Date(2026, 11, 3, 9, 5);
 const file = (more) => JSON.stringify({ app: 'babushka-budget', exportedOn: '2026-12-03', ...sample(), ...more });
@@ -14,11 +14,17 @@ test('AC18: a dated file that restores identical data', () => {
 });
 
 test('AC37: a backup from the first version can still be restored', () => {
-  const { data } = readBackup(file({ ...version1(), month: undefined, incomes: undefined, closedMonths: undefined }));
-  assert.equal(data.version, 2);
+  const old = (more) => JSON.stringify({ app: 'babushka-budget', exportedOn: '2026-12-03', ...version1(), ...more });
+  const { data } = readBackup(old());
+  assert.equal(data.version, 3);
   assert.deepEqual(data.expenses, version1().expenses);
-  const empty = readBackup(file({ ...version1(), expenses: [], month: undefined, incomes: undefined, closedMonths: undefined }));
+  const empty = readBackup(old({ expenses: [] }));
   assert.equal(empty.data.month, '2026-12', 'the month it was exported in');
+});
+
+test('AC58: a backup from before limits and goals can still be restored', () => {
+  const { data } = readBackup(JSON.stringify({ app: 'babushka-budget', exportedOn: '2026-12-03', ...version2() }));
+  assert.deepEqual(data, { ...sample(), limits: [], goals: [] });
 });
 
 test('AC19: wrong files are rejected', () => {
@@ -31,7 +37,7 @@ test('AC19: wrong files are rejected', () => {
     list: '[]',
     'no app': JSON.stringify(sample()),
     'other app': file({ app: 'other' }),
-    'newer version': file({ version: 3 }),
+    'newer version': file({ version: 4 }),
     'no export date': file({ exportedOn: undefined }),
     'impossible export date': file({ exportedOn: '2026-02-30' }),
     'unknown field': file({ extra: 1 }),

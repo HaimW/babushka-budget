@@ -13,8 +13,16 @@ export function isAmount(value) {
 /** An income may be 0: nothing came in from it this month. */
 export const isIncomeAmount = (value) => value === 0 || isAmount(value);
 
-/** Returns { agorot } or { error: 'badAmount' | 'tooBig' }. */
+/** Returns { agorot } or { error: 'badAmount' | 'tooBig' }. Adds up 25+40+12; a last + with nothing after it is ignored. */
 export function parseAmount(text) {
+  const terms = text.trim().replace(/(?<=\d\s*)\+$/, '').split('+').map(parseOne);
+  const wrong = terms.find((term) => term.error);
+  if (wrong) return wrong;
+  const agorot = terms.reduce((all, term) => all + term.agorot, 0);
+  return agorot > MAX_AGOROT ? { error: 'tooBig' } : { agorot };
+}
+
+function parseOne(text) {
   const match = AMOUNT.exec(text.trim()) ?? GROUPED.exec(text.trim());
   if (!match) return { error: 'badAmount' };
   const shekels = match[1].replaceAll(',', '').replace(/^0+/, '');
@@ -33,7 +41,31 @@ const withCommas = (shekels) => shekels.replace(/\B(?=(\d{3})+$)/g, ',');
  * then she meant thousands (8,000). `commaMark` remembers that between keys. Text that is not an
  * amount is left alone, for the usual message when she saves.
  */
-export function tidyAmount({ value, caret, typed, isPaste, commaMark }) {
+export function tidyAmount(input) {
+  const { value, caret, typed, commaMark } = input;
+  if (!value.includes('+')) return tidyOne(input);
+  // A sum such as 25+40: tidy the number she is in.
+  const terms = value.split('+');
+  if (input.isPaste || typed.length > 1) {
+    const all = terms.map((term) => tidyOne({ value: term, caret: 0, typed: '', isPaste: true, commaMark: false }).value).join('+');
+    return { value: all, caret: all.length, commaMark: false };
+  }
+  let at = 0;
+  let inside = caret;
+  while (inside > terms[at].length) {
+    inside -= terms[at].length + 1;
+    at += 1;
+  }
+  const plus = typed === '+';
+  const tidy = tidyOne({ value: terms[at], caret: inside, typed: plus ? '' : typed, isPaste: false, commaMark: !plus && commaMark });
+  terms[at] = tidy.value;
+  // A + typed inside 8,000 leaves two numbers to tidy.
+  if (plus && at > 0) terms[at - 1] = tidyOne({ value: terms[at - 1], caret: 0, typed: '', isPaste: false, commaMark: false }).value;
+  const before = terms.slice(0, at).reduce((length, term) => length + term.length + 1, 0);
+  return { value: terms.join('+'), caret: before + tidy.caret, commaMark: tidy.commaMark };
+}
+
+function tidyOne({ value, caret, typed, isPaste, commaMark }) {
   const asIs = { value, caret, commaMark: false };
   let text = value;
   let mark = commaMark;

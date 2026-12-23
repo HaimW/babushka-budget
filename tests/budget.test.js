@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  addCategory, addExpense, addPayment, allMonths, changeExpense, changePayment, dateKey, deleteExpense,
+  addCategory, addExpense, addPayment, allMonths, allYears, changeExpense, changePayment, dateKey, deleteExpense,
   isNewMonth, isValidData, moneyLeft, monthFigures, openDays, paymentsTotal, perDay, readData,
-  nextIncomes, removeCategory, removePayment, renameCategory, restoreExpense, setIncomes, skipsMonths, spendingByCategory, startMonth,
+  goalBalance, limitsNow, moveSavings, nextIncomes, removeCategory, removeGoal, saveGoal, searchExpenses, setLimit, yearFigures, removePayment, renameCategory, restoreExpense, setIncomes, skipsMonths, spendingByCategory, startMonth,
 } from '../site/budget.js';
-import { id, income, invalidData, sample, version1 } from './helpers.js';
+import { id, income, invalidData, sample, version1, version2 } from './helpers.js';
 
 const december = new Date(2026, 11, 15, 12);
 const january = new Date(2027, 0, 1, 0, 0);
@@ -88,7 +88,7 @@ test('AC35: later changes never alter a finished month', () => {
   assert.deepEqual(monthFigures(data, '2026-12'), finished);
   assert.deepEqual(monthFigures(data, '2026-11'), {
     month: '2026-11', incomes: [{ kind: 'pension', title: '', amountAgorot: 320000 }], income: 320000, payments: [{ title: 'Rent', amountAgorot: 190000 }],
-    expenses: [sample().expenses[0]], spent: 7000, left: 320000 - 190000 - 7000,
+    expenses: [sample().expenses[0]], spent: 7000, saved: 15000, left: 320000 - 190000 - 7000 - 15000,
   });
   assert.equal(monthFigures(data, '2026-09'), null);
 });
@@ -334,4 +334,99 @@ test('a category named like a built-in one stays readable if the built-in wordin
   const data = sample();
   data.categories[0].title = 'Другое';
   assert.ok(isValidData(data));
+});
+
+test('AC58: data from before limits and goals is read without loss', () => {
+  assert.deepEqual(readData(freeze(version2()), december), { ...sample(), limits: [], goals: [] });
+});
+
+test('AC59: a limit is set, changed and removed, and goes with its category', () => {
+  const data = freeze(sample());
+  const set = (category, amountAgorot, base) => setLimit(data, { category, amountAgorot, base });
+  assert.ok(isValidData(set('water', 5000, null).data));
+  assert.deepEqual(set('food', 1, 150000).data.limits.at(-1), { category: 'food', amountAgorot: 1 });
+  assert.equal(set('food', null, 150000).data.limits.length, 1);
+  assert.equal(set('food', 1, null).error, 'changed', 'set in another tab');
+  assert.equal(set('bills', 1, null).error, 'changed');
+  const unused = { ...sample(), expenses: [] };
+  assert.ok(isValidData(removeCategory(unused, id(1)).data));
+});
+
+test('AC59: near from 80%, over only above the limit, this month only', () => {
+  const state = (limit, ...spent) => {
+    let data = { ...sample(), expenses: sample().expenses.slice(0, 1), limits: [{ category: 'gifts', amountAgorot: limit }] };
+    spent.forEach((amountAgorot, n) => { data = addExpense(data, expense(20 + n, { category: 'gifts', amountAgorot })).data; });
+    return limitsNow(data)[0].state;
+  };
+  assert.equal(state(1000), 'ok');
+  assert.equal(state(1000, 799), 'ok');
+  assert.equal(state(1000, 500, 300), 'near');
+  assert.equal(state(1000, 1000), 'near');
+  assert.equal(state(1000, 1001), 'over');
+  assert.deepEqual(limitsNow(sample()).map((l) => [l.category, l.spent, l.state]), [['food', 1250, 'ok'], [id(1), 500, 'near']]);
+});
+
+test('AC60: savings leave this month, and come back to it', () => {
+  const data = freeze(sample());
+  const left = moneyLeft(data);
+  const november = monthFigures(data, '2026-11');
+  const move = (from, amountAgorot) => moveSavings(from, { id: id(60), amountAgorot });
+  let now = move(data, 3000).data;
+  assert.ok(isValidData(now));
+  assert.equal(moneyLeft(now), left - 3000);
+  assert.equal(goalBalance(now.goals[0]), 23000);
+  now = move(now, 1000).data;
+  assert.deepEqual(now.goals[0].months.at(-1), { month: '2026-12', amountAgorot: 4000 });
+  now = move(now, -23500).data;
+  assert.ok(isValidData(now));
+  assert.equal(moneyLeft(now), left + 19500);
+  assert.equal(move(now, -501).error, 'notEnoughSaved');
+  assert.equal(move(data, left + 1).error, 'notEnoughLeft');
+  assert.equal(moneyLeft(move(data, left).data), 0);
+  assert.deepEqual(move(move(data, 5).data, -5).data, data);
+  assert.deepEqual(monthFigures(now, '2026-11'), november);
+  assert.equal(moveSavings(data, { id: id(61), amountAgorot: 5 }).error, 'changed', 'a removed goal');
+});
+
+test('AC60: goals are added, changed and removed without touching finished months', () => {
+  const data = freeze(sample());
+  const add = (from, n, title = 'New') => saveGoal(from, { id: id(n), title, targetAgorot: 100, isNew: true });
+  assert.ok(isValidData(add(data, 90).data));
+  assert.equal(add(data, 90, ' ').error, 'titleEmpty');
+  let full = data;
+  for (let n = 0; n < 5; n += 1) full = add(full, 90 + n).data;
+  assert.ok(isValidData(full));
+  assert.equal(add(full, 99).error, 'tooManyGoals');
+  assert.equal(saveGoal(data, { id: id(60), title: 'Bike', targetAgorot: 7, isNew: false }).data.goals[0].title, 'Bike');
+  assert.equal(saveGoal(data, { id: id(61), title: 'Bike', targetAgorot: 7, isNew: false }).error, 'changed');
+
+  const removed = removeGoal(data, { id: id(60), balance: 20000 }).data;
+  assert.ok(isValidData(removed));
+  assert.equal(moneyLeft(removed), moneyLeft(data) + 20000);
+  assert.deepEqual(monthFigures(removed, '2026-11'), monthFigures(data, '2026-11'));
+  assert.equal(removeGoal(data, { id: id(60), balance: 1 }).error, 'changed');
+  assert.deepEqual(removeGoal(add(data, 90).data, { id: id(90), balance: 0 }).data, data, 'never used: gone completely');
+});
+
+test('AC61: search in notes and category names, in all months', () => {
+  const names = (c) => ({ food: ['אוכל', 'Продукты'], gifts: ['מתנות', 'Подарки'], [id(1)]: ['Ёж'] })[c];
+  const found = (query) => searchExpenses(sample(), query, names).map((e) => e.id);
+  assert.deepEqual(found('OLD'), [id(6)]);
+  assert.deepEqual(found('подар'), [id(6)]);
+  assert.deepEqual(found('еж хлеб'), [id(4)]);
+  assert.deepEqual(found('еж old'), []);
+  assert.deepEqual(found('о'), [id(4), id(3), id(6)].filter((x) => found('о').includes(x)), 'newest first');
+  assert.deepEqual(found('  '), []);
+  assert.deepEqual(found('.*'), []);
+});
+
+test('AC62: a year with its months and totals', () => {
+  assert.deepEqual(allYears(sample()), ['2026']);
+  const { months, totals } = yearFigures(sample(), '2026');
+  assert.deepEqual(months.map((m) => m.month), ['2026-10', '2026-11', '2026-12']);
+  assert.deepEqual(months[1], { month: '2026-11', income: 320000, out: 197000, saved: 15000, left: 108000 });
+  assert.equal(totals.left, totals.income - totals.out - totals.saved);
+  const next = startMonth(sample(), { from: '2026-12', base: sample().incomes, incomes: income(5), now: january }).data;
+  assert.deepEqual(allYears(next), ['2027', '2026']);
+  assert.deepEqual(yearFigures(next, '2026').totals, totals);
 });

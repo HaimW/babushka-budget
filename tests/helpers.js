@@ -3,7 +3,7 @@ export const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}
 export const income = (amountAgorot) => [{ id: id(70), kind: 'pension', title: '', amountAgorot }];
 
 export const sample = () => ({
-  version: 2,
+  version: 3,
   month: '2026-12',
   incomes: [...income(250000), { id: id(71), kind: 'other', title: 'Gift', amountAgorot: 100000 }],
   categories: [{ id: id(1), title: 'Cat' }],
@@ -17,7 +17,18 @@ export const sample = () => ({
     { id: id(3), amountAgorot: 1250, category: 'food', date: '2026-12-01', note: '' },
     { id: id(4), amountAgorot: 500, category: id(1), date: '2026-12-31', note: 'לחם и хлеб' },
   ],
+  limits: [{ category: 'food', amountAgorot: 150000 }, { category: id(1), amountAgorot: 600 }],
+  goals: [
+    { id: id(60), title: 'Gift', targetAgorot: 100000, done: false, months: [{ month: '2026-11', amountAgorot: 20000 }] },
+    { id: id(61), title: 'Trip', targetAgorot: 5000, done: true, months: [{ month: '2026-10', amountAgorot: 5000 }, { month: '2026-11', amountAgorot: -5000 }] },
+  ],
 });
+
+/** What was stored before limits and goals. */
+export const version2 = () => {
+  const { limits, goals, ...rest } = sample();
+  return { ...rest, version: 2 };
+};
 
 /** What the first released version stored. */
 export const version1 = () => ({
@@ -39,8 +50,8 @@ export const invalidData = () => {
     broken[name] = change(data) ?? data;
   };
   add('null', () => []);
-  add('unknown version', (d) => { d.version = 3; });
-  add('version as text', (d) => { d.version = '2'; });
+  add('unknown version', (d) => { d.version = 4; });
+  add('version as text', (d) => { d.version = '3'; });
   for (const amount of [0, -1, 12.5, '1250', null, 100_000_001]) {
     add(`payment ${JSON.stringify(amount)}`, (d) => { d.monthlyPayments[0].amountAgorot = amount; });
     add(`expense ${JSON.stringify(amount)}`, (d) => { d.expenses[0].amountAgorot = amount; });
@@ -118,6 +129,32 @@ export const invalidData = () => {
       return old;
     });
   }
+  add('version 2 with new fields', (d) => { d.version = 2; });
+  add('version 2 with an unknown field', () => ({ ...version2(), extra: 1 }));
+  for (const amount of [0, -1, 1.5, null, '5', 100_000_001]) {
+    add(`limit ${JSON.stringify(amount)}`, (d) => { d.limits[0].amountAgorot = amount; });
+    add(`goal target ${JSON.stringify(amount)}`, (d) => { d.goals[0].targetAgorot = amount; });
+  }
+  for (const category of ['bills', 'toys', id(1), null, '__proto__']) {
+    add(`limit for ${JSON.stringify(category)}`, (d) => { d.limits[0].category = category; });
+  }
+  for (const list of ['limits', 'goals']) {
+    add(`no ${list}`, (d) => { delete d[list]; });
+    add(`${list} not a list`, (d) => { d[list] = {}; });
+    add(`${list} holds null`, (d) => { d[list].push(null); });
+    add(`${list} unknown field`, (d) => { d[list][0].extra = 1; });
+  }
+  for (const amount of [0, 1.5, null, '5', -1, 100_000_001]) {
+    add(`set aside ${JSON.stringify(amount)}`, (d) => { d.goals[0].months[0].amountAgorot = amount; });
+  }
+  for (const month of ['2026-09', '2027-01', '', null]) add(`set aside in ${JSON.stringify(month)}`, (d) => { d.goals[0].months[0].month = month; });
+  add('goal month twice', (d) => { d.goals[0].months.push({ ...d.goals[0].months[0] }); });
+  add('goal months out of order', (d) => { d.goals[1].months.reverse(); });
+  add('goal done with money in it', (d) => { d.goals[0].done = true; });
+  add('goal done not yes or no', (d) => { d.goals[0].done = 0; });
+  add('goal repeated id', (d) => { d.goals[1].id = d.goals[0].id; });
+  add('goal without a title', (d) => { d.goals[0].title = ''; });
+  add('7 goals', (d) => { for (let n = 0; n < 6; n += 1) d.goals.push({ ...d.goals[0], id: id(80 + n), months: [] }); });
   add('long note', (d) => { d.expenses[0].note = 'a'.repeat(201); });
   add('note not text', (d) => { d.expenses[0].note = null; });
   return Object.entries(broken);

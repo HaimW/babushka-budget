@@ -1,8 +1,9 @@
 // Keeps one complete set of the app's files, so it opens without internet and never mixes versions.
 // VERSION is a fingerprint of those files. After changing any of them run `npm run stamp` (tested).
-const VERSION = 'bf61b02fbd16';
+const VERSION = 'a0b28bc3f385';
 const FILES = [
-  'index.html', 'style.css', 'main.js', 'backup.js', 'budget.js', 'money.js', 'offline.js', 'sound.js', 'store.js', 'text.js',
+  'index.html', 'style.css', 'main.js', 'backup.js', 'budget.js', 'money.js', 'offline.js',
+  'report.js', 'sound.js', 'store.js', 'text.js', 'xlsx.js',
 ];
 
 // Other sites share this address and its caches: touch only names that start like this.

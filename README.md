@@ -9,6 +9,11 @@ A simple family budget app for my grandmother.
 - See all of this month's expenses beside the form
 - See how much money is left this month: income minus payments and expenses, and about how much that is per day
 - Record an expense for today or an earlier day of this month
+- Add up a receipt in the amount field (25+40+12), or fill in an earlier expense with "Same again"
+- A monthly limit for any category, with a gentle warning from 80%
+- Money set aside for goals, kept apart from the money left to spend
+- Search the expenses of all months
+- Year overview, and an Excel file of a month or a year
 - Month summary: spending by category, compared with the month before, and a page to print
 - When a month ends, open the new one with one button; finished months are kept and can always be viewed
 - Short explanations behind a "?" button where something may be unclear

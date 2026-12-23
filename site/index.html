@@ -31,13 +31,18 @@
         <li id="sum-income"></li>
         <li id="sum-payments"></li>
         <li id="sum-spent"></li>
+        <li id="sum-saved"></li>
       </ul>
       <p class="message" role="status" data-message></p>
       <button type="button" id="undo" hidden></button>
 
       <form id="expense-form" novalidate autocomplete="off">
         <div class="field">
-          <label for="amount" data-t="amount"></label>
+          <div class="with-help">
+            <label for="amount" id="amount-label" data-t="amount"></label>
+            <button type="button" class="help" id="helpAmount-button" aria-labelledby="helpAmount-button amount-label" data-help="helpAmount" aria-controls="helpAmount" aria-expanded="false" data-t-label="help">?</button>
+          </div>
+          <p class="help-text" id="helpAmount" data-t="helpAmount" hidden></p>
           <div class="amount">
             <input id="amount" type="text" inputmode="decimal" dir="ltr" autocomplete="off" aria-describedby="amount-error">
             <span data-t="currency"></span>
@@ -74,6 +79,10 @@
       </div>
 
       <div class="home-list">
+        <div id="limits-now-box">
+          <h2 id="limits-now-title" data-t="limitsNow"></h2>
+          <ul class="bars" id="limits-now" aria-labelledby="limits-now-title"></ul>
+        </div>
         <h2 id="home-expenses-title" data-t="monthExpenses"></h2>
         <p id="home-empty" data-t="noExpenses"></p>
         <ul class="rows" id="home-expenses" aria-labelledby="home-expenses-title"></ul>
@@ -83,6 +92,9 @@
         <button type="button" id="open-summary" data-t="monthSummary"></button>
         <button type="button" id="open-income" data-t="myIncome"></button>
         <button type="button" id="open-payments" data-t="payments"></button>
+        <button type="button" id="open-limits" data-t="limits"></button>
+        <button type="button" id="open-goals" data-t="goals"></button>
+        <button type="button" id="open-search" data-t="search"></button>
         <button type="button" id="open-months" data-t="allMonths"></button>
         <button type="button" id="open-backup" data-t="backup"></button>
       </div>
@@ -132,6 +144,46 @@
       <button type="button" class="main" id="add-payment" data-t="addPayment"></button>
     </section>
 
+    <section id="view-limits" hidden>
+      <button type="button" id="limits-back" data-t="back"></button>
+      <div class="with-help">
+        <h1 tabindex="-1" data-t="limits"></h1>
+        <button type="button" class="help" data-help="helpLimits" aria-controls="helpLimits" aria-expanded="false" data-t-label="help">?</button>
+      </div>
+      <p class="help-text" id="helpLimits" data-t="helpLimits" hidden></p>
+      <p class="message" role="status" data-message></p>
+      <ul class="rows" id="limits"></ul>
+    </section>
+
+    <section id="view-goals" hidden>
+      <button type="button" id="goals-back" data-t="back"></button>
+      <div class="with-help">
+        <h1 tabindex="-1" data-t="goals"></h1>
+        <button type="button" class="help" data-help="helpGoals" aria-controls="helpGoals" aria-expanded="false" data-t-label="help">?</button>
+      </div>
+      <p class="help-text" id="helpGoals" data-t="helpGoals" hidden></p>
+      <p class="message" role="status" data-message></p>
+      <p id="goals-empty" data-t="noGoals"></p>
+      <ul class="bars" id="goals"></ul>
+      <button type="button" class="main" id="add-goal" data-t="addGoal"></button>
+    </section>
+
+    <section id="view-search" hidden>
+      <button type="button" id="search-back" data-t="back"></button>
+      <div class="with-help">
+        <h1 tabindex="-1" data-t="search"></h1>
+        <button type="button" class="help" data-help="helpSearch" aria-controls="helpSearch" aria-expanded="false" data-t-label="help">?</button>
+      </div>
+      <p class="help-text" id="helpSearch" data-t="helpSearch" hidden></p>
+      <p class="message" role="status" data-message></p>
+      <div class="field">
+        <label for="search" data-t="searchFor"></label>
+        <input id="search" type="text" dir="auto" autocomplete="off">
+      </div>
+      <p id="found" role="status"></p>
+      <ul class="rows" id="found-expenses"></ul>
+    </section>
+
     <section id="view-backup" hidden>
       <button type="button" id="backup-back" data-t="back"></button>
       <div class="with-help">
@@ -155,7 +207,24 @@
       </div>
       <p class="help-text" id="helpMonths" data-t="helpMonths" hidden></p>
       <p class="message" role="status" data-message></p>
+      <button type="button" id="open-year" data-t="year"></button>
       <ul class="rows" id="months"></ul>
+    </section>
+
+    <section id="view-year" hidden>
+      <button type="button" id="year-back" data-t="back"></button>
+      <h1 tabindex="-1" id="year-title"></h1>
+      <p class="message" role="status" data-message></p>
+      <div id="years" role="group" data-t-label="year"></div>
+      <table id="year-table">
+        <thead><tr id="year-head"></tr></thead>
+        <tbody id="year-months"></tbody>
+        <tfoot id="year-total"></tfoot>
+      </table>
+      <div class="side-by-side">
+        <button type="button" id="print-year" data-t="print"></button>
+        <button type="button" id="excel-year" data-t="excel"></button>
+      </div>
     </section>
 
     <section id="view-month" hidden>
@@ -164,10 +233,13 @@
       <p class="message" role="status" data-message></p>
       <p id="month-left"></p>
       <ul class="rows" id="month-sums"></ul>
-      <button type="button" id="print" data-t="print"></button>
+      <div class="side-by-side">
+        <button type="button" id="print" data-t="print"></button>
+        <button type="button" id="excel-month" data-t="excel"></button>
+      </div>
       <h2 data-t="whereMoney"></h2>
       <p id="month-compare"></p>
-      <ul id="month-categories"></ul>
+      <ul class="bars" id="month-categories"></ul>
       <h2 data-t="expenses"></h2>
       <p id="month-empty" data-t="noExpenses"></p>
       <ul class="rows" id="month-expenses"></ul>
@@ -272,6 +344,69 @@
       <button type="button" data-close data-t="cancel"></button>
       <button type="button" class="danger" id="delete-expense" data-t="deleteExpense"></button>
     </div>
+  </dialog>
+
+  <dialog id="limit-dialog" aria-labelledby="limit-dialog-title">
+    <h2 id="limit-dialog-title"></h2>
+    <p class="message" role="status" data-message></p>
+    <form id="limit-form" novalidate autocomplete="off">
+      <div class="field">
+        <label for="limit-amount" data-t="limitAmount"></label>
+        <div class="amount">
+          <input id="limit-amount" type="text" inputmode="decimal" dir="ltr" autocomplete="off" aria-describedby="limit-amount-error">
+          <span data-t="currency"></span>
+        </div>
+        <p class="error" id="limit-amount-error"></p>
+      </div>
+      <button class="main" data-t="save"></button>
+    </form>
+    <div class="answers">
+      <button type="button" data-close data-t="cancel"></button>
+      <button type="button" class="danger" id="remove-limit" data-t="removeLimit"></button>
+    </div>
+  </dialog>
+
+  <dialog id="goal-dialog" aria-labelledby="goal-dialog-title">
+    <h2 id="goal-dialog-title"></h2>
+    <p class="message" role="status" data-message></p>
+    <form id="goal-form" novalidate autocomplete="off">
+      <div class="field">
+        <label for="goal-title" data-t="goalTitle"></label>
+        <input id="goal-title" type="text" dir="auto" autocomplete="off" aria-describedby="goal-title-error">
+        <p class="error" id="goal-title-error"></p>
+      </div>
+      <div class="field">
+        <label for="goal-target" data-t="goalTarget"></label>
+        <div class="amount">
+          <input id="goal-target" type="text" inputmode="decimal" dir="ltr" autocomplete="off" aria-describedby="goal-target-error">
+          <span data-t="currency"></span>
+        </div>
+        <p class="error" id="goal-target-error"></p>
+      </div>
+      <button class="main" data-t="save"></button>
+    </form>
+    <div class="answers">
+      <button type="button" data-close data-t="cancel"></button>
+      <button type="button" class="danger" id="remove-goal" data-t="removeGoal"></button>
+    </div>
+  </dialog>
+
+  <dialog id="move-dialog" aria-labelledby="move-dialog-title">
+    <h2 id="move-dialog-title"></h2>
+    <p class="message" role="status" data-message></p>
+    <p id="move-available"></p>
+    <form id="move-form" novalidate autocomplete="off">
+      <div class="field">
+        <label for="move-amount" data-t="howMuch"></label>
+        <div class="amount">
+          <input id="move-amount" type="text" inputmode="decimal" dir="ltr" autocomplete="off" aria-describedby="move-amount-error">
+          <span data-t="currency"></span>
+        </div>
+        <p class="error" id="move-amount-error"></p>
+      </div>
+      <button class="main" id="move-save"></button>
+    </form>
+    <button type="button" data-close data-t="cancel"></button>
   </dialog>
 
   <dialog id="confirm-dialog" aria-labelledby="confirm-text">

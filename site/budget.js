@@ -1,6 +1,6 @@
 // The shape of the data and every rule about it. No browser, storage or clock in here.
 // Each change takes the current data and returns { data, ... } or { error: <key in text.js> }.
-import { isAmount, isIncomeAmount } from './money.js';
+import { MAX_AGOROT, isAmount, isIncomeAmount } from './money.js';
 import { text } from './text.js';
 
 export const BUILT_IN_CATEGORIES = [
@@ -15,6 +15,7 @@ export const INCOME_KINDS = [...REGULAR_INCOMES, 'other'];
 export const MAX_INCOMES = 12;
 export const MAX_CATEGORIES = 12;
 export const MAX_PAYMENTS = 20;
+export const MAX_GOALS = 6;
 const MAX_TITLE = 30;
 const MAX_NOTE = 200;
 
@@ -73,10 +74,10 @@ export function hasExactly(value, keys) {
 }
 
 export function isValidData(data) {
-  const fields = ['version', 'month', 'incomes', 'categories', 'monthlyPayments', 'closedMonths', 'expenses'];
+  const fields = ['version', 'month', 'incomes', 'categories', 'monthlyPayments', 'closedMonths', 'expenses', 'limits', 'goals'];
   if (!hasExactly(data, fields)) return false;
-  const { version, month, incomes, categories, monthlyPayments, closedMonths, expenses } = data;
-  if (version !== 2 || !isMonthKey(month)) return false;
+  const { version, month, incomes, categories, monthlyPayments, closedMonths, expenses, limits, goals } = data;
+  if (version !== 3 || !isMonthKey(month)) return false;
   if (!Array.isArray(incomes) || incomes.length > MAX_INCOMES) return false;
   if (!Array.isArray(categories) || categories.length > MAX_CATEGORIES) return false;
   if (!Array.isArray(monthlyPayments) || monthlyPayments.length > MAX_PAYMENTS) return false;
@@ -127,7 +128,29 @@ export function isValidData(data) {
   const isExpense = (e) => hasExactly(e, ['id', 'amountAgorot', 'category', 'date', 'note'])
     && isNewId(e.id) && isAmount(e.amountAgorot) && known.has(e.category) && isDateKey(e.date) && months.has(monthOf(e.date))
     && typeof e.note === 'string' && lengthOf(e.note) <= MAX_NOTE;
-  return expenses.every(isExpense);
+  if (!expenses.every(isExpense)) return false;
+
+  // At most one limit for each category she can choose.
+  const limitable = new Set([...BUILT_IN_CATEGORIES, ...categories.map((c) => c.id)]);
+  const isLimit = (l) => hasExactly(l, ['category', 'amountAgorot']) && isAmount(l.amountAgorot) && limitable.delete(l.category);
+  if (!Array.isArray(limits) || !limits.every(isLimit)) return false;
+
+  // What went in (or, negative, came out) each month, oldest first. It can never go below nothing.
+  const isGoal = (g) => {
+    if (!hasExactly(g, ['id', 'title', 'targetAgorot', 'done', 'months']) || !isNewId(g.id) || !isTitle(g.title)) return false;
+    if (!isAmount(g.targetAgorot) || typeof g.done !== 'boolean' || !Array.isArray(g.months)) return false;
+    let last = '';
+    let balance = 0;
+    const isPart = (p) => {
+      if (!hasExactly(p, ['month', 'amountAgorot']) || !Number.isInteger(p.amountAgorot) || p.amountAgorot === 0) return false;
+      if (!months.has(p.month) || p.month <= last) return false;
+      last = p.month;
+      balance += p.amountAgorot;
+      return balance >= 0 && balance <= MAX_AGOROT;
+    };
+    return g.months.every(isPart) && (!g.done || balance === 0);
+  };
+  return Array.isArray(goals) && goals.every(isGoal) && goals.filter((g) => !g.done).length <= MAX_GOALS;
 }
 
 // --- Reading older data ---
@@ -155,9 +178,16 @@ function fromVersion1(old, now) {
   return { ...rest, version: 2, month, incomes, closedMonths };
 }
 
+/** Version 2 had no limits and no goals. */
+function fromVersion2(old) {
+  if (Object.hasOwn(old, 'limits') || Object.hasOwn(old, 'goals')) return null;
+  return { ...old, version: 3, limits: [], goals: [] };
+}
+
 /** Returns valid data in today's format, or null. Every stored value and backup is read through here. */
 export function readData(value, now) {
-  const data = value?.version === 1 ? fromVersion1(value, now) : value;
+  let data = value?.version === 1 ? fromVersion1(value, now) : value;
+  if (data?.version === 2) data = fromVersion2(data);
   return isValidData(data) ? data : null;
 }
 
@@ -179,7 +209,8 @@ export function monthFigures(data, month) {
   const expenses = data.expenses.filter((e) => monthOf(e.date) === month);
   const spent = sum(expenses);
   const income = sum(incomes);
-  return { month, incomes, income, payments, expenses, spent, left: income - sum(payments) - spent };
+  const saved = sum(data.goals.flatMap((g) => g.months.filter((p) => p.month === month)));
+  return { month, incomes, income, payments, expenses, spent, saved, left: income - sum(payments) - spent - saved };
 }
 
 export const moneyLeft = (data) => monthFigures(data, data.month).left;
@@ -208,6 +239,55 @@ export function spendingByCategory(data, month) {
   return { previous, rows: [...totals.values()].sort((a, b) => b.amountAgorot - a.amountAgorot || b.before - a.before) };
 }
 
+/** What is left of each limit this month, in the order the categories are shown. */
+export function limitsNow(data) {
+  const { expenses } = monthFigures(data, data.month);
+  const order = [...BUILT_IN_CATEGORIES, ...data.categories.map((c) => c.id)];
+  return data.limits.map(({ category, amountAgorot: limit }) => {
+    const spent = sum(expenses.filter((e) => e.category === category));
+    return { category, limit, spent, state: spent > limit ? 'over' : spent * 5 >= limit * 4 ? 'near' : 'ok' };
+  }).sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category));
+}
+
+export const goalBalance = (goal) => sum(goal.months);
+
+/** Years she has, newest first, as text. */
+export const allYears = (data) => [...new Set(allMonths(data).map((m) => m.slice(0, 4)))];
+
+/** The months of one year, oldest first, and their totals. `out` is monthly payments and expenses together. */
+export function yearFigures(data, year) {
+  const months = allMonths(data).filter((m) => m.startsWith(`${year}-`)).reverse().map((month) => {
+    const { income, payments, spent, saved, left } = monthFigures(data, month);
+    return { month, income, out: sum(payments) + spent, saved, left };
+  });
+  const totals = { income: 0, out: 0, saved: 0, left: 0 };
+  for (const m of months) for (const key of Object.keys(totals)) totals[key] += m[key];
+  return { year, months, totals };
+}
+
+const searchKey = (value) => value.normalize('NFC').toLowerCase().replaceAll('\u0451', '\u0435'); // Russian yo is often typed as ye
+
+/**
+ * Expenses of all months that hold every word she typed, in the note or the category's name,
+ * newest first. `namesOf` gives the names of a category in all languages.
+ */
+export function searchExpenses(data, query, namesOf) {
+  const words = searchKey(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  const names = new Map();
+  const nameKey = (category) => {
+    if (!names.has(category)) names.set(category, searchKey(namesOf(category).join('\n')));
+    return names.get(category);
+  };
+  return newestFirst(data.expenses.filter(({ category, note }) => {
+    const all = `${nameKey(category)}\n${searchKey(note)}`;
+    return words.every((word) => all.includes(word));
+  }));
+}
+
+/** By date, and within a day the last one entered first. */
+export const newestFirst = (expenses) => [...expenses].reverse().sort((a, b) => b.date.localeCompare(a.date));
+
 /** Days an expense can have: the open month up to today, newest first. */
 export function openDays(data, now) {
   const today = dateKey(now);
@@ -226,7 +306,7 @@ export function setIncomes(data, { incomes, base, now }) {
   if (data ? !sameIncomes(data, base) : base !== null) return { error: 'changed' };
   if (data && isNewMonth(data, now)) return { error: 'newMonth' };
   const rest = data ?? {
-    version: 2, month: monthOf(dateKey(now)), categories: [], monthlyPayments: [], closedMonths: [], expenses: [],
+    version: 3, month: monthOf(dateKey(now)), categories: [], monthlyPayments: [], closedMonths: [], expenses: [], limits: [], goals: [],
   };
   return { data: { ...rest, incomes } };
 }
@@ -326,7 +406,13 @@ export function renameCategory(data, { id, title }) {
 export function removeCategory(data, id) {
   if (!data.categories.some((c) => c.id === id)) return { error: 'changed' };
   if (data.expenses.some((e) => e.category === id)) return { error: 'categoryInUse' };
-  return { data: { ...data, categories: data.categories.filter((c) => c.id !== id) } };
+  return {
+    data: {
+      ...data,
+      categories: data.categories.filter((c) => c.id !== id),
+      limits: data.limits.filter((l) => l.category !== id),
+    },
+  };
 }
 
 export function addPayment(data, { id, title, amountAgorot }) {
@@ -349,4 +435,55 @@ export function changePayment(data, { id, title, amountAgorot }) {
 export function removePayment(data, id) {
   if (!data.monthlyPayments.some((p) => p.id === id)) return { error: 'changed' };
   return { data: { ...data, monthlyPayments: data.monthlyPayments.filter((p) => p.id !== id) } };
+}
+
+// --- Limits and savings ---
+
+export const limitOf = (data, category) => data.limits.find((l) => l.category === category)?.amountAgorot ?? null;
+
+/** `amountAgorot` null removes the limit. `base` is the limit she was shown. */
+export function setLimit(data, { category, amountAgorot, base }) {
+  if (!knowsCategory(data, category) || limitOf(data, category) !== base) return { error: 'changed' };
+  const limits = data.limits.filter((l) => l.category !== category);
+  if (amountAgorot !== null) limits.push({ category, amountAgorot });
+  return { data: { ...data, limits } };
+}
+
+export const openGoals = (data) => data.goals.filter((g) => !g.done);
+const replaceGoal = (data, goal) => ({ ...data, goals: data.goals.map((g) => (g.id === goal.id ? goal : g)) });
+
+/** Adds a goal, or changes the one with this `id`. */
+export function saveGoal(data, { id, title, targetAgorot, isNew }) {
+  const goal = openGoals(data).find((g) => g.id === id);
+  if (!isNew && !goal) return { error: 'changed' };
+  if (isNew && openGoals(data).length >= MAX_GOALS) return { error: 'tooManyGoals' };
+  const clean = cleanTitle(title);
+  const error = titleError(clean);
+  if (error) return { error };
+  if (goal) return { data: replaceGoal(data, { ...goal, title: clean, targetAgorot }) };
+  return { data: { ...data, goals: [...data.goals, { id, title: clean, targetAgorot, done: false, months: [] }] } };
+}
+
+/** Puts money from this month into a goal, or with a negative amount takes it back into this month. */
+export function moveSavings(data, { id, amountAgorot }) {
+  const goal = openGoals(data).find((g) => g.id === id);
+  if (!goal) return { error: 'changed' };
+  const balance = goalBalance(goal) + amountAgorot;
+  if (balance < 0) return { error: 'notEnoughSaved' };
+  if (amountAgorot > 0 && amountAgorot > moneyLeft(data)) return { error: 'notEnoughLeft' };
+  if (balance > MAX_AGOROT) return { error: 'tooBig' };
+  const before = goal.months.find((p) => p.month === data.month)?.amountAgorot ?? 0;
+  const months = goal.months.filter((p) => p.month !== data.month);
+  if (before + amountAgorot !== 0) months.push({ month: data.month, amountAgorot: before + amountAgorot });
+  return { data: replaceGoal(data, { ...goal, months }) };
+}
+
+/** What is still in the goal returns to this month. Finished months keep what they set aside. */
+export function removeGoal(data, { id, balance }) {
+  const goal = openGoals(data).find((g) => g.id === id);
+  if (!goal || goalBalance(goal) !== balance) return { error: 'changed' };
+  const { data: emptied } = balance ? moveSavings(data, { id, amountAgorot: -balance }) : { data };
+  const { months } = emptied.goals.find((g) => g.id === id);
+  if (months.length) return { data: replaceGoal(emptied, { ...goal, months, done: true }) };
+  return { data: { ...emptied, goals: emptied.goals.filter((g) => g.id !== id) } };
 }

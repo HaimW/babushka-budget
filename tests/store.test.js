@@ -65,7 +65,7 @@ test('AC37: first-version data opens as it is and is rewritten only by her next 
   assert.equal(storage.getItem(DATA_KEY), raw);
   open(storage).update(spend(9));
   const stored = JSON.parse(storage.getItem(DATA_KEY));
-  assert.equal(stored.version, 2);
+  assert.equal(stored.version, 3);
   assert.deepEqual(stored.expenses.slice(0, 2), version1().expenses);
 });
 

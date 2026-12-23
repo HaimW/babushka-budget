@@ -38,13 +38,17 @@ test('AC14: every key and error used in the code exists', () => {
   for (const key of keys) assert.ok(internal.includes(key) || Object.hasOwn(text.he, key), key);
 });
 
+test('AC65: every text the Excel files use exists', () => {
+  for (const [, key] of site('report.js').matchAll(/\bt\('([^']+)'\)/g)) assert.ok(Object.hasOwn(text.he, key), key);
+});
+
 test('AC40, AC42: every income kind and category has a name', () => {
   for (const kind of INCOME_KINDS) assert.ok(text.he[`income.${kind}`], kind);
   for (const category of [...BUILT_IN_CATEGORIES, 'bills']) assert.ok(text.he[`cat.${category}`], category);
 });
 
 test('AC14: no Hebrew or Russian text outside text.js', () => {
-  for (const name of ['index.html', 'main.js', 'budget.js', 'store.js', 'backup.js', 'money.js', 'sound.js', 'style.css']) {
+  for (const name of ['index.html', 'main.js', 'budget.js', 'store.js', 'backup.js', 'money.js', 'offline.js', 'report.js', 'sound.js', 'xlsx.js', 'style.css']) {
     assert.doesNotMatch(site(name), /[\u0590-\u05ff\u0400-\u04ff]/, name);
   }
 });

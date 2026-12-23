@@ -223,9 +223,50 @@ dialog::backdrop { background: rgb(0 0 0 / 60%); }
 #per-day { font-size: 1.2rem; }
 #per-day:empty, #month-compare:empty { display: none; }
 #month-compare { font-weight: 700; }
-#month-categories { list-style: none; display: grid; gap: 0.8rem; }
-#month-categories .names { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.8rem; font-size: 1.2rem; }
-#month-categories .bar { block-size: 0.8rem; background: var(--action); border-radius: 0.2rem; }
+.bars { list-style: none; display: grid; gap: 0.8rem; }
+.bars .names { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.8rem; font-size: 1.2rem; }
+.bars .bar { block-size: 0.8rem; background: var(--action); border-radius: 0.2rem; }
+
+/* Bars: spending by category, limits and savings */
+.bars .track { border: 1px solid var(--line); border-radius: 0.2rem; background: #fff; }
+.bars .near, .bars .over { font-weight: 700; }
+.bars .over { color: var(--bad); }
+.bars .over .bar { background: var(--bad); }
+.bars .buttons { margin-block-start: 0.5rem; }
+#goals { gap: 1.2rem; }
+#goals li { padding-block-end: 1rem; border-block-end: 1px solid var(--line); }
+.buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.rows .buttons { flex: 1 0 100%; }
+.icon { font-family: "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-weight: 400; margin-inline-end: 0.4rem; }
+.choice .icon { flex: none; margin: 0; }
+#limits-now-box { margin-block-end: 1rem; padding-block-end: 1rem; border-block-end: 2px solid var(--line); }
+#view-home > .more, .side-by-side { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+.side-by-side { display: grid; gap: 0.8rem; }
+.adds { font-size: 1.2rem; font-weight: 700; }
+#found, #move-available { font-size: 1.2rem; font-weight: 700; }
+
+/* Year: a table where it fits, otherwise one block for each month. */
+#years { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+#years [aria-pressed="true"] { color: #fff; background: var(--action); font-weight: 700; }
+table { border-block-end: 1px solid var(--line); inline-size: 100%; border-collapse: collapse; background: #fff; font-size: 1.1rem; }
+th, td { padding: 0.5rem; text-align: start; border: 1px solid var(--line); }
+tfoot { font-weight: 700; }
+td.minus { color: var(--bad); }
+@media screen and (max-width: 59.99em) {
+  :is(table, tbody, tfoot, tr, th, td) { display: block; }
+  thead { display: none; }
+  td { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; border-block: 0; }
+  td::before { content: attr(data-label); font-weight: 400; }
+}
+@media screen {
+  html[data-size="huge"] :is(table, tbody, tfoot, tr, th, td) { display: block; }
+  html[data-size="huge"] thead { display: none; }
+  html[data-size="huge"] td { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; border-block: 0; }
+  html[data-size="huge"] td::before { content: attr(data-label); font-weight: 400; }
+}
+@media (min-width: 60em) {
+  html:not([data-size="huge"]) body:has(#view-year:not([hidden])) > * { max-inline-size: 56rem; }
+}
 
 /* On paper: only the month itself, in large black text. */
 @media print {
@@ -233,6 +274,7 @@ dialog::backdrop { background: rgb(0 0 0 / 60%); }
   body { background: none; padding: 0; }
   header, footer, .credit, button, .help-text, .message, dialog { display: none !important; }
   body > * { max-inline-size: none !important; }
-  .rows li, #month-categories li { break-inside: avoid; }
-  #month-categories .bar { print-color-adjust: exact; }
+  table { font-size: 0.8rem; }
+  .rows li, .bars li, tr { break-inside: avoid; }
+  .bars .bar { print-color-adjust: exact; }
 }
