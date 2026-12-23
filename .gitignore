@@ -1,3 +1,6 @@
 node_modules/
 .env*
 *backup*.json
+
+HANDOFF.md
+.claude/HANDOFF.prev.md
