@@ -18,10 +18,18 @@
   <main>
     <section id="view-home" hidden>
       <div id="left-panel">
-        <h1 id="left-label"></h1>
+        <div class="with-help">
+          <h1 id="left-label"></h1>
+          <button type="button" class="help" id="helpLeft-button" aria-labelledby="helpLeft-button left-label" data-help="helpLeft" aria-controls="helpLeft" aria-expanded="false" data-t-label="help">?</button>
+        </div>
         <p id="left"></p>
       </div>
-      <p id="payments-taken"></p>
+      <p class="help-text" id="helpLeft" data-t="helpLeft" hidden></p>
+      <ul id="summary">
+        <li id="sum-income"></li>
+        <li id="sum-payments"></li>
+        <li id="sum-spent"></li>
+      </ul>
       <p class="message" role="status" data-message></p>
       <button type="button" id="undo" hidden></button>
 
@@ -38,12 +46,20 @@
           <legend id="category-label" data-t="category"></legend>
           <div class="choices">
             <div id="categories"></div>
-            <button type="button" id="add-own"><span aria-hidden="true">+</span> <span data-t="addOwn"></span></button>
+            <div class="with-help">
+              <button type="button" id="add-own"><span aria-hidden="true">+</span> <span data-t="addOwn"></span></button>
+              <button type="button" class="help" id="helpOwn-button" aria-labelledby="helpOwn-button add-own" data-help="helpOwn" aria-controls="helpOwn" aria-expanded="false" data-t-label="help">?</button>
+            </div>
+            <p class="help-text" id="helpOwn" data-t="helpOwn" hidden></p>
           </div>
           <p class="error" id="category-error"></p>
         </fieldset>
         <div class="field">
-          <label for="note" data-t="note"></label>
+          <div class="with-help">
+            <label for="note" id="note-label" data-t="note"></label>
+            <button type="button" class="help" id="helpNote-button" aria-labelledby="helpNote-button note-label" data-help="helpNote" aria-controls="helpNote" aria-expanded="false" data-t-label="help">?</button>
+          </div>
+          <p class="help-text" id="helpNote" data-t="helpNote" hidden></p>
           <input id="note" type="text" dir="auto" autocomplete="off" aria-describedby="note-error">
           <p class="error" id="note-error"></p>
         </div>
@@ -52,38 +68,50 @@
 
       <div class="more">
         <button type="button" id="delete-last" hidden></button>
-        <button type="button" id="open-budget" data-t="changeBudget"></button>
+        <button type="button" id="open-income" data-t="myIncome"></button>
+        <button type="button" id="open-payments" data-t="payments"></button>
+        <button type="button" id="open-months" data-t="allMonths"></button>
         <button type="button" id="open-backup" data-t="backup"></button>
       </div>
     </section>
 
-    <section id="view-budget" hidden>
-      <button type="button" id="budget-back" data-t="back"></button>
-      <form id="budget-form" novalidate autocomplete="off">
-        <h1><label for="budget" data-t="budgetQuestion"></label></h1>
-        <p class="message" role="status" data-message></p>
-        <div class="field">
-          <div class="amount">
-            <input id="budget" type="text" inputmode="decimal" dir="ltr" autocomplete="off" aria-describedby="budget-error">
-            <span data-t="currency"></span>
-          </div>
-          <p class="error" id="budget-error"></p>
-        </div>
-        <button class="main" data-t="saveBudget"></button>
+    <!-- One form for the first visit, each new month, and later corrections. -->
+    <section id="view-income" hidden>
+      <button type="button" id="income-back" data-t="back"></button>
+      <div class="with-help">
+        <h1 tabindex="-1" id="income-title"></h1>
+        <button type="button" class="help" id="helpIncome-button" data-help="helpIncome" aria-controls="helpIncome" aria-expanded="false" data-t-label="help">?</button>
+        <button type="button" class="help" id="helpNewMonth-button" data-help="helpNewMonth" aria-controls="helpNewMonth" aria-expanded="false" data-t-label="help">?</button>
+      </div>
+      <p class="help-text" id="helpIncome" data-t="helpIncome" hidden></p>
+      <p class="help-text" id="helpNewMonth" data-t="helpNewMonth" hidden></p>
+      <p class="message" role="status" data-message></p>
+      <p id="last-month"></p>
+      <h2 id="income-question" data-t="newMonthQuestion"></h2>
+      <form id="income-form" novalidate autocomplete="off">
+        <ul id="incomes"></ul>
+        <button type="button" id="add-income"><span aria-hidden="true">+</span> <span data-t="addIncome"></span></button>
+        <p id="income-total" role="status"></p>
+        <button class="main" id="save-income"></button>
       </form>
-      <div class="more">
-        <button type="button" id="open-payments" data-t="payments"></button>
-        <div id="first-run-import">
-          <h2 data-t="haveCopy"></h2>
-          <p data-t="importHint"></p>
-          <button type="button" data-import data-t="import"></button>
-        </div>
+      <div class="more" id="first-run-import">
+        <h2 data-t="haveCopy"></h2>
+        <p data-t="importHint"></p>
+        <button type="button" data-import data-t="import"></button>
+      </div>
+      <div class="more" id="newmonth-more">
+        <button type="button" id="newmonth-months" data-t="allMonths"></button>
+        <button type="button" id="newmonth-backup" data-t="backup"></button>
       </div>
     </section>
 
     <section id="view-payments" hidden>
       <button type="button" id="payments-back" data-t="back"></button>
-      <h1 tabindex="-1" data-t="payments"></h1>
+      <div class="with-help">
+        <h1 tabindex="-1" data-t="payments"></h1>
+        <button type="button" class="help" data-help="helpPayments" aria-controls="helpPayments" aria-expanded="false" data-t-label="help">?</button>
+      </div>
+      <p class="help-text" id="helpPayments" data-t="helpPayments" hidden></p>
       <p class="message" role="status" data-message></p>
       <p data-t="paymentHint"></p>
       <ul class="rows" id="payments"></ul>
@@ -93,13 +121,39 @@
 
     <section id="view-backup" hidden>
       <button type="button" id="backup-back" data-t="back"></button>
-      <h1 tabindex="-1" data-t="backup"></h1>
+      <div class="with-help">
+        <h1 tabindex="-1" data-t="backup"></h1>
+        <button type="button" class="help" data-help="helpBackup" aria-controls="helpBackup" aria-expanded="false" data-t-label="help">?</button>
+      </div>
+      <p class="help-text" id="helpBackup" data-t="helpBackup" hidden></p>
       <p class="message" role="status" data-message></p>
       <button type="button" class="main" id="export" data-t="export"></button>
       <div class="more">
         <p data-t="importHint"></p>
         <button type="button" data-import data-t="import"></button>
       </div>
+    </section>
+
+    <section id="view-months" hidden>
+      <button type="button" id="months-back" data-t="back"></button>
+      <div class="with-help">
+        <h1 tabindex="-1" data-t="allMonths"></h1>
+        <button type="button" class="help" data-help="helpMonths" aria-controls="helpMonths" aria-expanded="false" data-t-label="help">?</button>
+      </div>
+      <p class="help-text" id="helpMonths" data-t="helpMonths" hidden></p>
+      <p class="message" role="status" data-message></p>
+      <ul class="rows" id="months"></ul>
+    </section>
+
+    <section id="view-month" hidden>
+      <button type="button" id="month-back" data-t="back"></button>
+      <h1 tabindex="-1" id="month-title"></h1>
+      <p class="message" role="status" data-message></p>
+      <p id="month-left"></p>
+      <ul class="rows" id="month-sums"></ul>
+      <h2 data-t="expenses"></h2>
+      <p id="month-empty" data-t="noExpenses"></p>
+      <ul class="rows" id="month-expenses"></ul>
     </section>
 
     <section id="view-unreadable" hidden>

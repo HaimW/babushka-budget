@@ -3,9 +3,12 @@
 A simple family budget app for my grandmother.
 
 ## Features
-- Set a monthly budget
+- Each month, enter income: pension, National Insurance (Bituach Leumi), and any other income with its own title
+- Monthly payments such as rent, and her own expense categories
 - Add, edit or delete an expense: amount, category, optional note
-- See how much money is left this month
+- See how much money is left this month: income minus payments and expenses
+- When a month ends, open the new one with one button; finished months are kept and can always be viewed
+- Short explanations behind a "?" button where something may be unclear
 - Export and import a backup file
 
 ## Who uses it
@@ -32,6 +35,8 @@ One person, on one Windows computer, in Chrome. The currency is Israeli shekels 
 ## Data
 - Stored in `localStorage`, with keys prefixed `babushka-budget:`
 - Amounts are whole agorot, never floats
+- Data stays in the browser it was entered in: every new visitor starts empty
+- Each finished month keeps its own incomes and monthly payments
 
 ## Tests
 - Tests are in `tests/*.test.js`; run them with `npm test`

@@ -1,8 +1,9 @@
 // The only file that touches the page.
 import {
-  BUILT_IN_CATEGORIES, addCategory, addExpense, addPayment, changePayment, deleteLastExpense,
-  lastExpense, moneyLeft, paymentsTotal, removeCategory, removePayment, renameCategory,
-  restoreExpense, setBudget,
+  BUILT_IN_CATEGORIES, INCOME_KINDS, MAX_INCOMES, addCategory, addExpense, addPayment, allMonths,
+  changePayment, cleanTitle, dateKey, deleteLastExpense, isNewMonth, lastExpense, missingRegular,
+  monthFigures, nextIncomes, removeCategory, removePayment, renameCategory, restoreExpense, setIncomes,
+  skipsMonths, startMonth, titleError,
 } from './budget.js';
 import { MAX_BACKUP_BYTES, buildBackup, readBackup } from './backup.js';
 import { amountForField, formatAmount, parseAmount } from './money.js';
@@ -20,6 +21,9 @@ let messageId = 0;
 let undo = null; // { expense, index, category } after a delete
 let renamingId = null;
 let paymentId = null; // The payment being changed, or null when adding one.
+let monthShown = null; // The month open on the 'month' screen, as YYYY-MM.
+let drawnScreen = null;
+let form = null; // The income form on screen: { mode, month, base, key, touched }
 let onConfirm = null;
 const errors = new Map(); // field id -> text key
 
@@ -37,6 +41,11 @@ function categoryName(category) {
   const own = current.data.categories.find((c) => c.id === category);
   return () => (own ? typed(own.title) : typed(t(`cat.${category}`)));
 }
+
+const total = (items) => items.reduce((sum, { amountAgorot }) => sum + amountAgorot, 0);
+const incomeName = ({ kind, title }) => title || t(`income.${kind}`);
+const monthOnly = (month) => typed(t(`month.${Number(month.slice(5))}`));
+const monthAndYear = (month) => typed(`${t(`month.${Number(month.slice(5))}`)} ${month.slice(0, 4)}`);
 
 /** Redraws only when something changed: a needless redraw would lose focus or a click in progress. */
 const drawn = new WeakMap();
@@ -66,10 +75,18 @@ function say(element, key, args = {}, id = 0) {
 
 function screen() {
   if (current.status === 'unreadable') return 'unreadable';
-  return current.status === 'empty' ? 'budget' : view;
+  if (current.status === 'empty') return 'income';
+  // She may look back or save a copy first, but everything else waits until she opens the month.
+  if (isNewMonth(current.data, new Date()) && !['months', 'month', 'backup'].includes(view)) return 'newmonth';
+  if (view === 'month' && !monthFigures(current.data, monthShown)) return 'months';
+  return view;
 }
 
+/** The new month screen is the income form with another heading. */
+const section = () => $(`view-${screen() === 'newmonth' ? 'income' : screen()}`);
+
 function render() {
+  if (section().id === 'view-income') renderIncome();
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
   for (const element of document.querySelectorAll('[data-t]')) say(element, element.dataset.t);
@@ -80,27 +97,177 @@ function render() {
     button.setAttribute('aria-pressed', String(button.dataset.lang === lang));
   }
 
-  for (const section of document.querySelectorAll('main > section')) {
-    section.hidden = section.id !== `view-${screen()}`;
-  }
-  const firstRun = current.status === 'empty';
-  $('budget-back').hidden = firstRun;
-  $('open-payments').hidden = firstRun;
-  $('first-run-import').hidden = !firstRun;
+  const shown = section();
+  for (const element of document.querySelectorAll('main > section')) element.hidden = element !== shown;
 
   if (current.data) {
     renderHome(current.data);
+    renderMonths(current.data);
     renderPayments(current.data);
     renderOwnCategories(current.data);
   }
+  drawnScreen = screen();
   renderErrors();
   renderMessage();
 }
 
+// --- Income form ---
+
+const INCOME_NAMES = Object.fromEntries(INCOME_KINDS.map((kind) => (
+  [kind, Object.values(text).map((words) => words[`income.${kind}`])]
+)));
+
+function field(id, labelKey, className, ...inside) {
+  const box = document.createElement('div');
+  box.className = `field ${className}`;
+  const label = document.createElement('label');
+  label.htmlFor = id;
+  label.dataset.t = labelKey;
+  const error = document.createElement('p');
+  error.className = 'error';
+  error.id = `${id}-error`;
+  box.append(label, ...inside, error);
+  return box;
+}
+
+function textInput(id, value) {
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.id = id;
+  input.value = value;
+  input.autocomplete = 'off';
+  input.setAttribute('aria-describedby', `${id}-error`);
+  return input;
+}
+
+function incomeRow({ id, kind, title, amountAgorot }, isNew = false) {
+  const item = document.createElement('li');
+  item.dataset.id = id;
+  item.dataset.kind = kind;
+  const name = textInput(`income-title-${id}`, isNew ? '' : incomeName({ kind, title }));
+  name.dir = 'auto';
+  name.className = 'income-name';
+  const amount = textInput(`income-amount-${id}`, amountAgorot ? amountForField(amountAgorot) : '');
+  amount.dir = 'ltr';
+  amount.inputMode = 'decimal';
+  amount.className = 'income-amount';
+  const currency = document.createElement('span');
+  currency.dataset.t = 'currency';
+  const box = document.createElement('div');
+  box.className = 'amount';
+  box.append(amount, currency);
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.className = 'remove';
+  remove.dataset.t = 'remove';
+  remove.id = `income-remove-${id}`;
+  remove.setAttribute('aria-describedby', name.id);
+  item.append(field(name.id, 'incomeName', '', name), field(amount.id, 'howMuch', 'sum', box));
+  // Regular incomes are asked about every month: with nothing received, the amount stays empty.
+  if (kind === 'other') item.append(remove);
+  return item;
+}
+
+/** An empty or zero amount means nothing came in from it this month. */
+const incomeAmount = (value) => (/^\s*(?:0+(?:[.,]0{1,2})?)?\s*$/.test(value) ? { agorot: 0 } : parseAmount(value));
+
+const incomeRows = () => [...$('incomes').children].map((item) => ({
+  id: item.dataset.id,
+  kind: item.dataset.kind,
+  name: item.querySelector('.income-name'),
+  amount: item.querySelector('.income-amount'),
+}));
+
+const newId = () => crypto.randomUUID();
+
+function renderIncome() {
+  const { data } = current;
+  const newMonth = screen() === 'newmonth';
+  const mode = newMonth ? 'new' : data ? 'change' : 'first';
+  const month = mode === 'change' ? data.month : dateKey(new Date()).slice(0, 7);
+  const base = data?.incomes ?? null;
+  const key = JSON.stringify([mode, month, base]);
+  // Keep what she is typing. If another tab changed the incomes meanwhile, saving will say so.
+  const typing = form?.touched && form.mode === mode && (mode === 'first' || form.month === month);
+  if (form?.key !== key && !typing) {
+    form = { key, mode, month, base, touched: false };
+    const incomes = data
+      ? (newMonth ? nextIncomes(data.incomes, newId) : data.incomes)
+      : missingRegular([], newId);
+    $('incomes').replaceChildren(...incomes.map((income) => incomeRow(income)));
+  }
+
+  $('view-income').dataset.mode = mode;
+  // A name she has not changed follows the language.
+  for (const { kind, name } of incomeRows()) {
+    if (INCOME_NAMES[kind].includes(name.value)) name.value = t(`income.${kind}`);
+  }
+  const heading = { first: 'incomeFirst', new: 'newMonthTitle', change: 'incomeTitle' }[mode];
+  say($('income-title'), heading, { month: newMonth ? monthAndYear(month) : monthOnly(month) });
+  say($('save-income'), newMonth ? 'startMonth' : 'save');
+  $('income-back').hidden = mode !== 'change';
+  $('income-question').hidden = !newMonth;
+  $('helpIncome-button').hidden = newMonth;
+  $('helpNewMonth-button').hidden = !newMonth;
+  $('first-run-import').hidden = mode !== 'first';
+  $('newmonth-more').hidden = !newMonth;
+  if (newMonth) {
+    const { left } = monthFigures(data, data.month);
+    say($('last-month'), left < 0 ? 'lastMonthOver' : 'lastMonthLeft', { month: monthOnly(data.month), x: money(Math.abs(left)) });
+  } else say($('last-month'), null);
+  renderIncomeTotal();
+}
+
+function renderIncomeTotal() {
+  const sum = incomeRows().reduce((all, { amount }) => all + (incomeAmount(amount.value).agorot ?? 0), 0);
+  say($('income-total'), 'incomeTotal', { x: money(sum) });
+}
+
+// --- Drawing the other screens ---
+
+function renderMonths(data) {
+  const months = allMonths(data).map((month) => ({ month, left: monthFigures(data, month).left }));
+  redraw($('months'), months, () => {
+    $('months').replaceChildren(...months.map(({ month, left }) => {
+      const item = document.createElement('li');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.month = month;
+      say(button, left < 0 ? 'monthRowOver' : 'monthRowLeft', { month: monthAndYear(month), x: money(Math.abs(left)) });
+      item.append(button);
+      return item;
+    }));
+  });
+
+  const figures = monthShown && monthFigures(data, monthShown);
+  if (!figures) return;
+  const { month, incomes, income, payments, expenses, spent, left } = figures;
+  say($('month-title'), 'monthOnly', { month: monthAndYear(month) });
+  say($('month-left'), left < 0 ? 'overspent' : 'monthLeft', { x: money(Math.abs(left)) });
+  redraw($('month-sums'), figures, () => {
+    $('month-sums').replaceChildren(
+      ...incomes.filter((i) => i.amountAgorot).map((i) => row(incomeName(i), formatAmount(i.amountAgorot), t('incomeLine'))),
+      row(t('monthIncome'), formatAmount(income)),
+      ...payments.map(({ title, amountAgorot }) => row(title, formatAmount(amountAgorot), t('monthlyPayment'))),
+      row(t('monthSpent'), formatAmount(spent)),
+    );
+  });
+  $('month-empty').hidden = expenses.length > 0;
+  redraw($('month-expenses'), [expenses, data.categories], () => {
+    // Newest first: by date, and within a day the last one entered.
+    const sorted = [...expenses].reverse().sort((a, b) => b.date.localeCompare(a.date));
+    $('month-expenses').replaceChildren(...sorted.map(({ amountAgorot, category, date, note }) => row(
+      categoryName(category)().value,
+      formatAmount(amountAgorot),
+      `${date.slice(8)}.${date.slice(5, 7)}`,
+      note,
+    )));
+  });
+}
+
 function renderHome(data) {
-  const now = new Date();
-  const left = moneyLeft(data, now);
-  const month = typed(t(`month.${now.getMonth() + 1}`));
+  const { left, income, spent } = monthFigures(data, data.month);
+  const month = monthOnly(data.month);
   $('left-panel').classList.toggle('over', left < 0);
   say($('left-label'), left < 0 ? 'monthOnly' : 'left', { month });
   if (left < 0) say($('left'), 'overspent', { x: money(-left) });
@@ -111,14 +278,15 @@ function renderHome(data) {
     bdi.textContent = formatAmount(left);
     $('left').replaceChildren(bdi);
   });
-  if (data.monthlyPayments.length) say($('payments-taken'), 'paymentsTaken', { x: money(paymentsTotal(data)) });
-  else say($('payments-taken'), null);
+  say($('sum-income'), 'sumIncome', { x: money(income) });
+  say($('sum-payments'), data.monthlyPayments.length ? 'sumPayments' : null, { x: money(total(data.monthlyPayments)) });
+  say($('sum-spent'), 'sumSpent', { x: money(spent) });
 
   renderCategories(data);
 
   $('undo').hidden = !undo;
   if (undo) say($('undo'), 'undo', { x: money(undo.expense.amountAgorot), cat: undo.category() });
-  const last = lastExpense(data, now);
+  const last = lastExpense(data);
   $('delete-last').hidden = !last;
   $('delete-last').dataset.id = last?.id ?? '';
   if (last) say($('delete-last'), 'deleteLast', { x: money(last.amountAgorot), cat: categoryName(last.category)() });
@@ -162,7 +330,9 @@ function rowButton(action, id, key, labelKey, title) {
   return button;
 }
 
-function row(title, amount, ...buttons) {
+/** `extra` items are buttons, or lines of text shown under the title. */
+function row(title, amount, ...extra) {
+  const buttons = extra.filter((e) => typeof e !== 'string');
   const item = document.createElement('li');
   const what = document.createElement('div');
   what.className = 'what';
@@ -175,6 +345,12 @@ function row(title, amount, ...buttons) {
     sum.className = 'nowrap';
     sum.textContent = amount;
     what.append(document.createElement('br'), sum);
+  }
+  for (const line of extra.filter((e) => typeof e === 'string' && e)) {
+    const text = document.createElement('bdi');
+    text.className = 'line';
+    text.textContent = line;
+    what.append(document.createElement('br'), text);
   }
   item.append(what, ...buttons);
   return item;
@@ -189,7 +365,7 @@ function renderPayments(data) {
       rowButton('remove-payment', id, 'remove', 'removeOf', title),
     )));
   });
-  if (data.monthlyPayments.length) say($('payments-total'), 'paymentsTotal', { x: money(paymentsTotal(data)) });
+  if (data.monthlyPayments.length) say($('payments-total'), 'paymentsTotal', { x: money(total(data.monthlyPayments)) });
   else say($('payments-total'), 'noPayments');
   say($('payment-dialog-title'), paymentId ? 'changePayment' : 'addPayment');
 }
@@ -222,7 +398,7 @@ function renderErrors() {
 const openDialog = () => document.querySelector('dialog[open]');
 
 function renderMessage() {
-  const host = openDialog() ?? $(`view-${screen()}`);
+  const host = openDialog() ?? section();
   const target = host.querySelector('[data-message]');
   for (const element of document.querySelectorAll('[data-message]')) {
     if (element !== target || !message) {
@@ -249,20 +425,28 @@ function showMessage(key, args = () => ({}), bad = false) {
 /** Rereads storage: after a save here or in another tab, and when the month may have changed. */
 function refresh() {
   current = store.load();
-  if (current.status !== 'ok') {
+  const turned = screen() === 'newmonth' && drawnScreen !== 'newmonth' && drawnScreen !== null;
+  if (turned) {
+    message = null;
+    closeHelp();
+  }
+  if (current.status !== 'ok' || turned) {
     for (const id of ['category-dialog', 'payment-dialog']) if ($(id).open) $(id).close();
+    // The question about removing a payment. One about restoring a copy may stay.
+    if (turned && view === 'payments' && $('confirm-dialog').open) $('confirm-dialog').close();
   }
   render();
+  if (turned && !openDialog()) $('income-title').focus();
 }
 
 function goTo(name) {
   view = name;
   message = null;
   errors.clear();
+  closeHelp();
   refresh();
   window.scrollTo(0, 0);
-  const section = $(`view-${screen()}`);
-  (section.querySelector('h1[tabindex]') ?? section.querySelector('input[type="text"]')).focus({ preventScroll: true });
+  (section().querySelector('h1[tabindex]') ?? section().querySelector('input[type="text"]')).focus({ preventScroll: true });
 }
 
 // --- Saving ---
@@ -301,9 +485,15 @@ document.addEventListener('input', (event) => {
   if (errors.delete(event.target.closest('[aria-describedby]')?.id)) renderErrors();
 });
 
-/** Applies a change to what is stored now. Only the budget can be saved when nothing is stored yet. */
+/**
+ * Applies a change to what is stored now. Only incomes can be saved when nothing is stored yet.
+ * Once the month has turned, nothing may change the old one: she opens the new month first.
+ */
 function save(change, fields) {
-  return finish(store.update((data) => (data ? change(data) : { error: 'empty' })), fields);
+  return finish(store.update((data) => {
+    if (!data) return { error: 'empty' };
+    return isNewMonth(data, new Date()) ? { error: 'newMonth' } : change(data);
+  }), fields);
 }
 
 /** Shows what went wrong, if anything. `fields` maps error keys to the field they belong to. */
@@ -315,7 +505,7 @@ function finish(result, fields = null) {
     current = { status: 'ok', data: result.data };
     return result;
   }
-  if (result.error === 'unreadable' || result.error === 'empty') {
+  if (['unreadable', 'empty', 'newMonth'].includes(result.error)) {
     message = null;
     refresh();
   } else if (fields?.[result.error]) {
@@ -331,23 +521,136 @@ function finish(result, fields = null) {
   return null;
 }
 
-// --- Budget ---
+// --- Incomes and months ---
 
-$('budget-form').addEventListener('submit', (event) => {
+/** What she typed as a list to store, or null after showing what is wrong. */
+function readIncomes() {
+  const found = [];
+  const incomes = [];
+  for (const { id, kind, name, amount } of incomeRows()) {
+    const { agorot, error } = incomeAmount(amount.value);
+    const typedName = cleanTitle(name.value);
+    const blank = !typedName;
+    // A name she has not changed is stored as '', so it follows the language.
+    const title = INCOME_NAMES[kind].includes(typedName) || (blank && kind !== 'other') ? '' : typedName;
+    if (blank && kind === 'other' && !amount.value.trim()) continue; // a row she added and left empty
+    const wrongTitle = title || (blank && kind === 'other') ? titleError(title) : null;
+    if (wrongTitle) found.push([name.id, wrongTitle]);
+    if (error) found.push([amount.id, error]);
+    incomes.push({ id, kind, title, amountAgorot: agorot });
+  }
+  if (!found.length && total(incomes) === 0) {
+    const [first] = incomeRows();
+    if (first) found.push([first.amount.id, 'noIncome']);
+    else {
+      showMessage('noIncome', undefined, true);
+      return null;
+    }
+  }
+  if (!found.length) return incomes;
+  message = null;
+  showErrors(found);
+  return null;
+}
+
+$('income-form').addEventListener('submit', (event) => {
   event.preventDefault();
-  const { agorot, error } = parseAmount($('budget').value);
-  if (error) return showErrors([['budget', error]]);
-  if (!finish(store.update((data) => setBudget(data, agorot)), {})) return;
-  $('budget').value = '';
-  goTo('home');
-  showMessage('budgetSaved', () => ({ x: money(agorot) }));
+  const incomes = readIncomes();
+  if (!incomes) return;
+  const now = new Date();
+  if (form.mode !== 'new') {
+    const { base } = form;
+    return saveIncomes(store.update((data) => setIncomes(data, { incomes, base, now })), () => (
+      showMessage('incomeSaved', () => ({ x: money(total(incomes)) }))
+    ));
+  }
+  // Taken now: the data may change in another tab while the question is open.
+  const shown = { incomes, base: form.base, from: current.data.month };
+  if (!skipsMonths(current.data, now)) return openMonth(shown);
+  ask('confirmFarMonth', { month: monthAndYear(dateKey(now).slice(0, 7)) }, 'startMonth', () => openMonth(shown));
 });
 
-$('open-budget').addEventListener('click', () => {
-  $('budget').value = amountForField(current.data.budgetAgorot);
-  goTo('budget');
+function openMonth({ incomes, base, from }) {
+  const change = (data) => (data ? startMonth(data, { from, base, incomes, now: new Date() }) : { error: 'empty' });
+  saveIncomes(store.update(change), (data) => (
+    showMessage('monthStarted', () => ({ month: monthOnly(data.month), old: monthOnly(from) }))
+  ));
+}
+
+function saveIncomes(result, done) {
+  // Changed in another tab: show what is stored now, so she can check it and save again.
+  if (result.error === 'changed') form = null;
+  if (!finish(result, {})) return;
+  form = null;
+  goTo('home');
+  done(result.data);
+}
+
+$('income-form').addEventListener('input', () => {
+  form.touched = true;
+  renderIncomeTotal();
+  // It asks for any one income, so typing in any row answers it.
+  for (const [id, key] of errors) if (key === 'noIncome') errors.delete(id);
+  renderErrors();
 });
-$('budget-back').addEventListener('click', () => goTo('home'));
+
+$('add-income').addEventListener('click', () => {
+  if ($('incomes').children.length >= MAX_INCOMES) return showMessage('tooManyIncomes', undefined, true);
+  form.touched = true;
+  const item = incomeRow({ id: crypto.randomUUID(), kind: 'other', title: '', amountAgorot: 0 }, true);
+  $('incomes').append(item);
+  render();
+  item.querySelector('.income-name').focus();
+});
+
+$('incomes').addEventListener('click', (event) => {
+  const item = event.target.closest('button.remove')?.closest('li');
+  if (!item) return;
+  form.touched = true;
+  for (const input of item.querySelectorAll('input')) errors.delete(input.id);
+  item.remove();
+  pause(); // the next row's button is now under the mouse
+  renderIncomeTotal();
+  $('add-income').focus();
+});
+
+$('open-income').addEventListener('click', () => {
+  form = null;
+  goTo('income');
+});
+$('income-back').addEventListener('click', () => {
+  form = null;
+  goTo('home');
+});
+
+for (const id of ['open-months', 'newmonth-months']) $(id).addEventListener('click', () => goTo('months'));
+$('months-back').addEventListener('click', () => goTo('home'));
+$('month-back').addEventListener('click', () => goTo('months'));
+$('months').addEventListener('click', (event) => {
+  const month = event.target.closest('button')?.dataset.month;
+  if (!month) return;
+  monthShown = month;
+  goTo('month');
+});
+
+// --- Explanations ---
+
+function closeHelp(except) {
+  for (const button of document.querySelectorAll('.help')) {
+    if (button === except) continue;
+    button.setAttribute('aria-expanded', 'false');
+    $(button.dataset.help).hidden = true;
+  }
+}
+
+for (const button of document.querySelectorAll('.help')) {
+  button.addEventListener('click', () => {
+    const open = $(button.dataset.help).hidden;
+    closeHelp(button);
+    button.setAttribute('aria-expanded', String(open));
+    $(button.dataset.help).hidden = !open;
+  });
+}
 
 // --- Expenses ---
 
@@ -376,7 +679,7 @@ $('expense-form').addEventListener('submit', (event) => {
 
 $('delete-last').addEventListener('click', () => {
   const { id } = $('delete-last').dataset;
-  const result = save((data) => deleteLastExpense(data, id, new Date()));
+  const result = save((data) => deleteLastExpense(data, id));
   if (!result) return;
   const { expense } = result.undo;
   const name = categoryName(expense.category);
@@ -497,7 +800,7 @@ $('own-categories').addEventListener('click', (event) => {
 // --- Monthly payments ---
 
 $('open-payments').addEventListener('click', () => goTo('payments'));
-$('payments-back').addEventListener('click', () => goTo('budget'));
+$('payments-back').addEventListener('click', () => goTo('home'));
 
 function editPayment(payment) {
   paymentId = payment?.id ?? null;
@@ -547,7 +850,7 @@ $('payments').addEventListener('click', (event) => {
 
 // --- Backup ---
 
-$('open-backup').addEventListener('click', () => goTo('backup'));
+for (const id of ['open-backup', 'newmonth-backup']) $(id).addEventListener('click', () => goTo('backup'));
 $('backup-back').addEventListener('click', () => goTo('home'));
 
 $('export').addEventListener('click', () => {
@@ -598,6 +901,7 @@ function restore(data) {
     return showMessage('actionFailed', undefined, true);
   }
   undo = null;
+  form = null;
   pause();
   goTo('home');
   showMessage('restored');
@@ -614,7 +918,7 @@ $('start-over').addEventListener('click', () => {
     }
     undo = null;
     pause();
-    $('budget').value = '';
+    form = null;
     goTo('home');
     showMessage('startedOver');
   });

@@ -1,19 +1,19 @@
 // Reads and writes localStorage. Everything sits under one key, so a save fully succeeds or
 // leaves the old data. Other sites share this storage: touch only these two keys.
-import { isValidData } from './budget.js';
+import { isValidData, readData } from './budget.js';
 
 export const DATA_KEY = 'babushka-budget:data';
 export const LANG_KEY = 'babushka-budget:lang';
 
 /** `getStorage` is a function because reading window.localStorage can itself throw. */
-export function createStore(getStorage) {
+export function createStore(getStorage, getNow = () => new Date()) {
   /** { status: 'empty' | 'ok' | 'unreadable', data } */
   function load() {
     try {
       const raw = getStorage().getItem(DATA_KEY);
       if (raw === null) return { status: 'empty', data: null };
-      const data = JSON.parse(raw);
-      if (isValidData(data)) return { status: 'ok', data };
+      const data = readData(JSON.parse(raw), getNow());
+      if (data) return { status: 'ok', data };
     } catch {
       // Blocked storage or broken JSON: unreadable either way.
     }

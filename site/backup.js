@@ -1,5 +1,5 @@
 // Builds and checks backup files. The records themselves are checked by the shared validator.
-import { dateKey, isDateKey, isValidData } from './budget.js';
+import { dateKey, isDateKey, readData } from './budget.js';
 
 const APP = 'babushka-budget';
 export const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
@@ -24,7 +24,9 @@ export function readBackup(content) {
     return bad;
   }
   if (file === null || typeof file !== 'object') return bad;
-  const { app, exportedOn, ...data } = file;
-  if (app !== APP || !isDateKey(exportedOn) || !isValidData(data)) return bad;
-  return { data, exportedOn };
+  const { app, exportedOn, ...records } = file;
+  if (app !== APP || !isDateKey(exportedOn)) return bad;
+  const [year, month, day] = exportedOn.split('-').map(Number);
+  const data = readData(records, new Date(year, month - 1, day, 12));
+  return data ? { data, exportedOn } : bad;
 }

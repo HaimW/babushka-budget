@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { BUILT_IN_CATEGORIES, INCOME_KINDS } from '../site/budget.js';
 import { chooseLang, text } from '../site/text.js';
 
 const site = (name) => readFileSync(new URL(`../site/${name}`, import.meta.url), 'utf8');
@@ -32,7 +33,14 @@ test('AC14: every key and error used in the code exists', () => {
   for (const name of ['main.js', 'budget.js', 'store.js', 'backup.js', 'money.js']) {
     for (const [, key] of site(name).matchAll(/return \{ error: '([^']+)'/g)) keys.push(key);
   }
-  for (const key of keys) assert.ok(Object.hasOwn(text.he, key), key);
+  // Never shown as text: these two only change which screen she sees.
+  const internal = ['empty', 'newMonth'];
+  for (const key of keys) assert.ok(internal.includes(key) || Object.hasOwn(text.he, key), key);
+});
+
+test('AC40, AC42: every income kind and category has a name', () => {
+  for (const kind of INCOME_KINDS) assert.ok(text.he[`income.${kind}`], kind);
+  for (const category of [...BUILT_IN_CATEGORIES, 'bills']) assert.ok(text.he[`cat.${category}`], category);
 });
 
 test('AC14: no Hebrew or Russian text outside text.js', () => {

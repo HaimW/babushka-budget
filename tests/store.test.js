@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addExpense, setBudget } from '../site/budget.js';
+import { addExpense, setIncomes } from '../site/budget.js';
 import { DATA_KEY, LANG_KEY, createStore } from '../site/store.js';
-import { id, invalidData, sample } from './helpers.js';
+import { id, income, invalidData, sample, version1 } from './helpers.js';
 
 function fakeStorage(initial = {}) {
   const items = new Map(Object.entries(initial));
@@ -18,13 +18,16 @@ const open = (storage) => createStore(() => storage);
 const spend = (n) => (data) => addExpense(data, {
   id: id(n), amountAgorot: 100, category: 'food', note: '', now: new Date(2026, 11, 20),
 });
+const earn = (agorot) => (data) => setIncomes(data, {
+  incomes: income(agorot), base: data?.incomes ?? null, now: new Date(2026, 11, 20),
+});
 const full = () => { throw new Error('QuotaExceededError'); };
 
 test('AC1, AC2: empty at first, and a save survives a reload', () => {
   const storage = fakeStorage();
   assert.deepEqual(open(storage).load(), { status: 'empty', data: null });
-  open(storage).update((data) => setBudget(data, 350000));
-  assert.equal(open(storage).load().data.budgetAgorot, 350000);
+  open(storage).update(earn(350000));
+  assert.deepEqual(open(storage).load().data.incomes, income(350000));
 });
 
 test('AC22: a failed write reports it and keeps the old data', () => {
@@ -40,7 +43,7 @@ test('a rejected or invalid change writes nothing', () => {
   let writes = 0;
   storage.setItem = () => { writes += 1; }; // the store catches errors thrown here, so count instead
   assert.equal(open(storage).update(() => ({ error: 'titleTaken' })).error, 'titleTaken');
-  assert.equal(open(storage).update((data) => ({ data: { ...data, budgetAgorot: 1.5 } })).error, 'saveFailed');
+  assert.equal(open(storage).update((data) => ({ data: { ...data, incomes: income(1.5) } })).error, 'saveFailed');
   assert.equal(open(storage).replace({}).error, 'saveFailed');
   assert.equal(writes, 0);
 });
@@ -50,9 +53,20 @@ test('AC23: unreadable data is reported and never overwritten by a normal save',
   for (const raw of raws) {
     const storage = fakeStorage({ [DATA_KEY]: raw });
     assert.equal(open(storage).load().status, 'unreadable', raw);
-    assert.equal(open(storage).update((data) => setBudget(data, 1)).error, 'unreadable');
+    assert.equal(open(storage).update(earn(1)).error, 'unreadable');
     assert.equal(storage.getItem(DATA_KEY), raw);
   }
+});
+
+test('AC37: first-version data opens as it is and is rewritten only by her next change', () => {
+  const raw = JSON.stringify(version1());
+  const storage = fakeStorage({ [DATA_KEY]: raw });
+  assert.equal(open(storage).load().status, 'ok');
+  assert.equal(storage.getItem(DATA_KEY), raw);
+  open(storage).update(spend(9));
+  const stored = JSON.parse(storage.getItem(DATA_KEY));
+  assert.equal(stored.version, 2);
+  assert.deepEqual(stored.expenses.slice(0, 2), version1().expenses);
 });
 
 test('AC23: a confirmed import replaces unreadable data', () => {
@@ -81,10 +95,10 @@ test('AC25: two tabs never overwrite each other', () => {
   b.load();
   a.update(spend(8));
   b.update(spend(9));
-  a.update((data) => setBudget(data, 400000));
+  a.update(earn(400000));
   const { data } = a.load();
   assert.deepEqual(data.expenses.slice(-2).map((e) => e.id), [id(8), id(9)]);
-  assert.equal(data.budgetAgorot, 400000);
+  assert.deepEqual(data.incomes, income(400000));
 });
 
 test('blocked storage is unreadable, not a crash', () => {

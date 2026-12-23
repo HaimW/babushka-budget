@@ -27,8 +27,20 @@ Progress checklist. Details and acceptance criteria: `.agentsmith/tasks/first-ve
 - [x] `code-reviewer` has reviewed the result
 - [x] Review findings handled
 
+## Months and explanations
+- [x] New visitors start empty (checked)
+- [x] Month end: new month screen, finished months kept
+- [x] "All months" screen with each month's expenses and notes
+- [x] Data and backups from the first version still open
+- [x] "?" explanations
+- [x] `code-reviewer` has reviewed this part, findings fixed
+- [x] Incomes: pension, National Insurance and others, asked every month
+- [x] Separate categories instead of household bills
+- [x] `code-reviewer` has reviewed the incomes, findings fixed
+- [x] Merged and deployed
+
 ## Release
 - [ ] Hebrew and Russian checked by a native reader
 - [x] GitHub Pages set to "GitHub Actions"
-- [~] Merged and deployed
+- [x] Merged and deployed
 - [ ] Tried on her PC

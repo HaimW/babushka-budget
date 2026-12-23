@@ -8,6 +8,9 @@ export function isAmount(value) {
   return Number.isInteger(value) && value >= 1 && value <= MAX_AGOROT;
 }
 
+/** An income may be 0: nothing came in from it this month. */
+export const isIncomeAmount = (value) => value === 0 || isAmount(value);
+
 /** Returns { agorot } or { error: 'badAmount' | 'tooBig' }. */
 export function parseAmount(text) {
   const match = AMOUNT.exec(text.trim());

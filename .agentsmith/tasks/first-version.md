@@ -73,6 +73,17 @@ Approved with the plan
 - AC32. While this month has an expense, Home offers "delete last expense", showing its amount and category. Deleting updates the money left at once and shows an Undo button, which restores the identical expense in the same place. Undo stays until the next save, delete, import or reload.
 - AC33. On the unreadable-data screen she can choose "start over". It asks for confirmation, with Cancel focused, before replacing the data with nothing. Cancel changes nothing. This and a confirmed import are the only ways unreadable data is overwritten.
 
+Second round, requested by the owner after the first release
+- AC34. When the calendar month changes, a "new month" screen replaces Home. It shows last month's result and asks for the new amount, prefilled with the old one. One press opens the month. Nothing is written before that. This replaces the automatic change in AC4, AC11 and AC12.
+- AC35. "All months" lists every month with its result. Each opens read-only with its own budget, monthly payments, expenses, dates and notes. Later changes to the budget or payments never alter a finished month.
+- AC36. Until she opens the new month, no change to the old one is accepted, but she can look back and save or restore a copy. If the PC clock is set back, expenses stay in the open month.
+- AC37. Data and backup files from the first version (format 1) open without loss.
+- AC38. "?" buttons explain money left, budget, monthly payments, own categories, notes, backup, new month and all months. They open by click, one at a time, and close when she leaves the screen.
+- AC39. A new visitor, or another browser, starts with no data.
+- AC40. Incomes replace the single monthly amount (owner's request). Money left = all incomes minus monthly payments minus this month's expenses. The form has rows for pension and National Insurance, and she can add others, up to 12. Every title can be changed. An empty amount means nothing came in; at least one amount is needed. "Budget" in AC1-AC3 now means this form.
+- AC41. Each new month asks about income again. Pension and National Insurance are always there, cannot be removed, and offer last month's amounts; other incomes keep their title with an empty amount, so a one-time gift is not counted twice.
+- AC42. "Household bills" is replaced by electricity, water, property tax (arnona), internet, television, mobile phone and gardening. Expenses already recorded as household bills stay readable.
+
 ## Questions for the owner
 Approved with all recommendations accepted. 5 and 6 (who checks the text, who makes backups) are still unanswered; they do not block the build.
 1. Add "delete last expense, with undo" to this slice? Without it, 500 typed instead of 50 stays wrong all month. All three specialists recommend yes. It needs no data format change. Approved: see AC32.
@@ -193,6 +204,8 @@ Backup file
 - Storage and import share one validator. The first failure rejects the whole file: over 20 MB, wrong app or version, amounts not whole agorot from 1 to 100,000,000, repeated id, bad or repeated title, a category that is neither built in nor in the file, impossible date, note too long, missing or unknown fields.
 - These lists are part of version 1, since nothing has shipped yet. After release, a new field or built-in category raises the version; older versions stay importable.
 
+Format 2 (second round) replaces `budgetAgorot` with `"incomes":[{"id","kind","title","amountAgorot"}]` (kind is `pension`, `insurance` or `other`; an empty title shows the kind's name) and adds `"month":"2026-12"` (the open month) and `"closedMonths":[{"month","incomes":[{"kind","title","amountAgorot"}],"payments":[{"title","amountAgorot"}]}]`, oldest first. Every expense must belong to the open month or a closed one. Format 1 is converted when read and rewritten at her next change; its amount becomes one income called "other income", and its past months get the amount and payments it had, because that is what format 1 showed.
+
 Money
 - Accept `^\d+(?:[.,]\d{1,2})?$` after trimming; compute in integers. "12." and ".5" are rejected.
 - Show `1250.50 ₪` in both languages with no thousands separator (coordinator's choice; the engineer proposed a space). Anything she sees can then be typed back in.
@@ -226,12 +239,16 @@ Steps 1-5 are checked with `npm test`. Steps 6-9 also need a manual check in Chr
 - code-reviewer: approve with fixes; nothing that breaks ordinary use. Fixed by the coordinator: a slow double click could confirm "start over" (the confirm button now waits 1.5 seconds); delete and undo failed on Chrome older than 110; a slow first import could replace a newer choice; a store test that could not fail; text keys in code now tested; focus after changing a payment.
 - Accepted, not fixed: if another tab removes the category or payment being edited, Save keeps saying "changed" until she closes the dialog. Language buttons are blocked while a dialog is open. Two test gaps: NFC title cleanup and a redundant length check in `money.js`.
 
+- code-reviewer, second round (months and explanations): request changes. Fixed: an old Undo could change a finished month; the new-month amount could be out of date; a clock far ahead now asks before opening a month; the payment question closes when the month turns; "?" buttons have distinct names. Accepted, not fixed: format 1 data holding an expense dated in the future opens in that month (format 1 was live for less than a day).
+
+- code-reviewer, third round (incomes): approve with fixes, all fixed by the coordinator. Pension and National Insurance rows are always offered; the clock question no longer saves over newer data; a slow second click on Remove is ignored; "write at least one income" clears when any amount is typed. Accepted: an own category may share a name with a new built-in one.
+
 ## Open risks
+- A tab still running the first release will say it cannot read format 2 data, and offers "start over". Close or reload old tabs after publishing.
 - On a 1366x768 screen, Save expense is below the fold. Notes are stored and backed up but shown nowhere.
 - Clearing Chrome's data erases everything except backups. Changing the site address leaves the data behind.
 - The app cannot tell whether a download finished, so it says "sent to Downloads", not "saved".
 - She may enter rent both as a monthly payment and as an expense, counting it twice. The hint and the Home line reduce this but cannot prevent it.
-- Only the current budget and payments are stored, so later reports could not show past months' budgets.
 - A wrong PC clock puts expenses in the wrong month.
 - Deploy fails until `site/` exists and Pages is set to "GitHub Actions" in the repository settings.
 - HANDOFF.md is out of date: it lists the device as open and says there is no GitHub remote, but `origin` is set.
@@ -241,3 +258,4 @@ Steps 1-5 are checked with `npm test`. Steps 6-9 also need a manual check in Chr
 - Confirmed by the coordinator: `origin` remote is set, deploy runs only on `main`, the backup filename is ignored by git.
 - Build: `npm test` 40 of 40 pass on Node 24 (rerun by the coordinator); the frontend-engineer also ran them on Node 22. Browser script, 17 scenarios in headless Chromium, no failures (rerun by the coordinator). 200% zoom was simulated by a half-size window. Not checked: Windows Chrome, a screen reader, her PC.
 - After the review fixes: `npm test` 41 of 41 pass, the 17 browser scenarios pass, and the reviewer's own reproduction script shows the four problems fixed. The fixes themselves were not sent back to code-reviewer.
+- Months, explanations and incomes: `npm test` 53 of 53 pass; browser scenarios rerun after the last fixes. The browser script is not in the repository, so CI does not cover `main.js`.

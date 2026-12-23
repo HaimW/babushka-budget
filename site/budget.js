@@ -1,9 +1,18 @@
 // The shape of the data and every rule about it. No browser, storage or clock in here.
 // Each change takes the current data and returns { data, ... } or { error: <key in text.js> }.
-import { isAmount } from './money.js';
+import { isAmount, isIncomeAmount } from './money.js';
 import { text } from './text.js';
 
-export const BUILT_IN_CATEGORIES = ['food', 'health', 'bills', 'transport', 'gifts', 'other'];
+export const BUILT_IN_CATEGORIES = [
+  'food', 'health', 'electricity', 'water', 'propertyTax', 'internet', 'tv', 'mobile', 'gardening',
+  'transport', 'gifts', 'other',
+];
+// No longer offered, but expenses recorded with it must stay readable. Never remove a key from here.
+const RETIRED_CATEGORIES = ['bills'];
+/** Each month asks about the regular ones. An income without a title of its own shows the name of its kind. */
+export const REGULAR_INCOMES = ['pension', 'insurance'];
+export const INCOME_KINDS = [...REGULAR_INCOMES, 'other'];
+export const MAX_INCOMES = 12;
 export const MAX_CATEGORIES = 12;
 export const MAX_PAYMENTS = 20;
 const MAX_TITLE = 30;
@@ -27,18 +36,19 @@ export function isDateKey(value) {
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
-const inMonthOf = (now) => {
-  const month = dateKey(now).slice(0, 7);
-  return (expense) => expense.date.slice(0, 7) === month;
-};
+const monthOf = (date) => date.slice(0, 7);
+const isMonthKey = (value) => typeof value === 'string' && isDateKey(`${value}-01`);
+
+/** True once the calendar has passed the open month. She then opens the new one herself. */
+export const isNewMonth = (data, now) => monthOf(dateKey(now)) > data.month;
 
 // --- Titles ---
 
 const lengthOf = (value) => [...value].length;
-const cleanTitle = (value) => value.replace(/\s+/g, ' ').trim();
+export const cleanTitle = (value) => value.replace(/\s+/g, ' ').trim();
 const titleKey = (value) => cleanTitle(value).normalize('NFC').toLowerCase();
 
-function titleError(title) {
+export function titleError(title) {
   // Needs something she can see: invisible marks alone would make a blank button.
   if (!/[\p{L}\p{N}\p{P}\p{S}]/u.test(title)) return 'titleEmpty';
   if (lengthOf(title) > MAX_TITLE) return 'titleTooLong';
@@ -63,9 +73,11 @@ export function hasExactly(value, keys) {
 }
 
 export function isValidData(data) {
-  if (!hasExactly(data, ['version', 'budgetAgorot', 'categories', 'monthlyPayments', 'expenses'])) return false;
-  const { version, budgetAgorot, categories, monthlyPayments, expenses } = data;
-  if (version !== 1 || !isAmount(budgetAgorot)) return false;
+  const fields = ['version', 'month', 'incomes', 'categories', 'monthlyPayments', 'closedMonths', 'expenses'];
+  if (!hasExactly(data, fields)) return false;
+  const { version, month, incomes, categories, monthlyPayments, closedMonths, expenses } = data;
+  if (version !== 2 || !isMonthKey(month)) return false;
+  if (!Array.isArray(incomes) || incomes.length > MAX_INCOMES) return false;
   if (!Array.isArray(categories) || categories.length > MAX_CATEGORIES) return false;
   if (!Array.isArray(monthlyPayments) || monthlyPayments.length > MAX_PAYMENTS) return false;
   if (!Array.isArray(expenses)) return false;
@@ -89,13 +101,64 @@ export function isValidData(data) {
   };
   const isPayment = (p) => hasExactly(p, ['id', 'title', 'amountAgorot'])
     && isNewId(p.id) && isTitle(p.title) && isAmount(p.amountAgorot);
-  if (!categories.every(isCategory) || !monthlyPayments.every(isPayment)) return false;
+  const isIncomeRecord = (i) => INCOME_KINDS.includes(i.kind) && (i.title === '' || isTitle(i.title))
+    && isIncomeAmount(i.amountAgorot);
+  const isIncome = (i) => hasExactly(i, ['id', 'kind', 'title', 'amountAgorot']) && isNewId(i.id) && isIncomeRecord(i);
+  if (!incomes.every(isIncome) || !categories.every(isCategory) || !monthlyPayments.every(isPayment)) return false;
 
-  const known = new Set([...BUILT_IN_CATEGORIES, ...categories.map((c) => c.id)]);
+  // Oldest first, each month once, all before the open one.
+  const months = new Set();
+  let previous = '';
+  const isClosedPayment = (p) => hasExactly(p, ['title', 'amountAgorot']) && isTitle(p.title) && isAmount(p.amountAgorot);
+  const isClosedIncome = (i) => hasExactly(i, ['kind', 'title', 'amountAgorot']) && isIncomeRecord(i);
+  const isClosedMonth = (c) => {
+    if (!hasExactly(c, ['month', 'incomes', 'payments']) || !isMonthKey(c.month)) return false;
+    if (!Array.isArray(c.incomes) || c.incomes.length > MAX_INCOMES || !c.incomes.every(isClosedIncome)) return false;
+    if (c.month <= previous || c.month >= month) return false;
+    if (!Array.isArray(c.payments) || c.payments.length > MAX_PAYMENTS || !c.payments.every(isClosedPayment)) return false;
+    previous = c.month;
+    months.add(c.month);
+    return true;
+  };
+  if (!Array.isArray(closedMonths) || !closedMonths.every(isClosedMonth)) return false;
+  months.add(month);
+
+  const known = new Set([...BUILT_IN_CATEGORIES, ...RETIRED_CATEGORIES, ...categories.map((c) => c.id)]);
   const isExpense = (e) => hasExactly(e, ['id', 'amountAgorot', 'category', 'date', 'note'])
-    && isNewId(e.id) && isAmount(e.amountAgorot) && known.has(e.category) && isDateKey(e.date)
+    && isNewId(e.id) && isAmount(e.amountAgorot) && known.has(e.category) && isDateKey(e.date) && months.has(monthOf(e.date))
     && typeof e.note === 'string' && lengthOf(e.note) <= MAX_NOTE;
   return expenses.every(isExpense);
+}
+
+// --- Reading older data ---
+
+const closeMonth = (month, incomes, payments) => ({
+  month,
+  incomes: incomes.map(({ kind, title, amountAgorot }) => ({ kind, title, amountAgorot })),
+  payments: payments.map(({ title, amountAgorot }) => ({ title, amountAgorot })),
+});
+
+// Fixed, so reading the same old data twice gives the same result.
+const OLD_BUDGET_ID = '00000000-0000-4000-8000-00000000b0d9';
+
+/** Version 1 had no months or incomes: one amount and one list of payments applied to all months. */
+function fromVersion1(old, now) {
+  if (!hasExactly(old, ['version', 'budgetAgorot', 'categories', 'monthlyPayments', 'expenses'])) return null;
+  if (!Array.isArray(old.expenses) || !old.expenses.every((e) => isDateKey(e?.date))) return null;
+  if (!Array.isArray(old.monthlyPayments) || !old.monthlyPayments.every((p) => p !== null && typeof p === 'object')) return null;
+  const months = [...new Set(old.expenses.map((e) => monthOf(e.date)))].sort();
+  const month = months.pop() ?? monthOf(dateKey(now));
+  const { budgetAgorot, ...rest } = old;
+  if (!isAmount(budgetAgorot)) return null;
+  const incomes = [{ id: OLD_BUDGET_ID, kind: 'other', title: '', amountAgorot: budgetAgorot }];
+  const closedMonths = months.map((m) => closeMonth(m, incomes, old.monthlyPayments));
+  return { ...rest, version: 2, month, incomes, closedMonths };
+}
+
+/** Returns valid data in today's format, or null. Every stored value and backup is read through here. */
+export function readData(value, now) {
+  const data = value?.version === 1 ? fromVersion1(value, now) : value;
+  return isValidData(data) ? data : null;
 }
 
 // --- Figures ---
@@ -104,43 +167,98 @@ const sum = (items) => items.reduce((total, item) => total + item.amountAgorot, 
 
 export const paymentsTotal = (data) => sum(data.monthlyPayments);
 
-/** Negative when over budget. */
-export function moneyLeft(data, now) {
-  return data.budgetAgorot - paymentsTotal(data) - sum(data.expenses.filter(inMonthOf(now)));
+/** All months she has, newest first. */
+export const allMonths = (data) => [data.month, ...data.closedMonths.map((c) => c.month).reverse()];
+
+/** One month's figures, or null if there is no such month. `left` is negative when she spent more than came in. */
+export function monthFigures(data, month) {
+  const { incomes, payments } = month === data.month
+    ? { incomes: data.incomes, payments: data.monthlyPayments }
+    : data.closedMonths.find((c) => c.month === month) ?? {};
+  if (!payments) return null;
+  const expenses = data.expenses.filter((e) => monthOf(e.date) === month);
+  const spent = sum(expenses);
+  const income = sum(incomes);
+  return { month, incomes, income, payments, expenses, spent, left: income - sum(payments) - spent };
 }
 
-export function lastExpense(data, now) {
-  return data.expenses.findLast(inMonthOf(now)) ?? null;
+export const moneyLeft = (data) => monthFigures(data, data.month).left;
+
+export function lastExpense(data) {
+  return data.expenses.findLast((e) => monthOf(e.date) === data.month) ?? null;
 }
 
 // --- Changes ---
 
-export function setBudget(data, budgetAgorot) {
-  const base = data ?? { version: 1, budgetAgorot, categories: [], monthlyPayments: [], expenses: [] };
-  return { data: { ...base, budgetAgorot } };
+/**
+ * `base` is the list her form was opened with, or null on first use. If another tab has changed
+ * the incomes since, this refuses rather than overwrite them. `now` only matters on first use.
+ */
+export function setIncomes(data, { incomes, base, now }) {
+  if (data ? !sameIncomes(data, base) : base !== null) return { error: 'changed' };
+  if (data && isNewMonth(data, now)) return { error: 'newMonth' };
+  const rest = data ?? {
+    version: 2, month: monthOf(dateKey(now)), categories: [], monthlyPayments: [], closedMonths: [], expenses: [],
+  };
+  return { data: { ...rest, incomes } };
+}
+
+const sameIncomes = (data, base) => JSON.stringify(data.incomes) === JSON.stringify(base);
+
+/** Rows for the regular incomes missing from the list. */
+export const missingRegular = (incomes, newId) => REGULAR_INCOMES
+  .filter((kind) => !incomes.some((i) => i.kind === kind))
+  .map((kind) => ({ id: newId(), kind, title: '', amountAgorot: 0 }));
+
+/** What to offer for a new month: regular incomes as they were, the others by name with no amount. */
+export const nextIncomes = (incomes, newId) => [
+  ...missingRegular(incomes, newId),
+  ...incomes.map((i) => (i.kind === 'other' ? { ...i, amountAgorot: 0 } : i)),
+].slice(0, MAX_INCOMES);
+
+/** More than one month ahead: she was away, or the PC's clock is wrong. Opening it cannot be undone. */
+export function skipsMonths(data, now) {
+  const [year, month] = data.month.split('-').map(Number);
+  return (now.getFullYear() - year) * 12 + now.getMonth() + 1 - month > 1;
+}
+
+/** Closes the open month as it stands and opens the current one. `from` is the month she was shown. */
+export function startMonth(data, { from, base, incomes, now }) {
+  if (data.month !== from || !sameIncomes(data, base) || !isNewMonth(data, now)) return { error: 'changed' };
+  const closed = closeMonth(data.month, data.incomes, data.monthlyPayments);
+  return {
+    data: { ...data, month: monthOf(dateKey(now)), incomes, closedMonths: [...data.closedMonths, closed] },
+  };
 }
 
 const knowsCategory = (data, category) => BUILT_IN_CATEGORIES.includes(category)
   || data.categories.some((c) => c.id === category);
 
 export function addExpense(data, { id, amountAgorot, category, note, now }) {
+  if (isNewMonth(data, now)) return { error: 'newMonth' };
   const trimmed = note.trim();
   if (!knowsCategory(data, category)) return { error: 'noCategory' };
   if (lengthOf(trimmed) > MAX_NOTE) return { error: 'noteTooLong' };
-  const expense = { id, amountAgorot, category, date: dateKey(now), note: trimmed };
+  // If the PC's clock has jumped back, stay in the open month rather than change a closed one.
+  const today = dateKey(now);
+  const date = monthOf(today) === data.month ? today : `${data.month}-01`;
+  const expense = { id, amountAgorot, category, date, note: trimmed };
   return { data: { ...data, expenses: [...data.expenses, expense] } };
 }
 
-/** Deletes only if `id` is still this month's last expense, so she never deletes one she was not shown. */
-export function deleteLastExpense(data, id, now) {
-  const expense = lastExpense(data, now);
+/** Deletes only if `id` is still the open month's last expense, so she never deletes one she was not shown. */
+export function deleteLastExpense(data, id) {
+  const expense = lastExpense(data);
   if (expense?.id !== id) return { error: 'changed' };
   const index = data.expenses.indexOf(expense);
   return { data: { ...data, expenses: data.expenses.filter((e) => e !== expense) }, undo: { expense, index } };
 }
 
 export function restoreExpense(data, { expense, index }) {
-  if (data.expenses.some((e) => e.id === expense.id) || !knowsCategory(data, expense.category)) {
+  // Another tab may have opened a new month since: a finished month never changes.
+  const gone = !(knowsCategory(data, expense.category) || RETIRED_CATEGORIES.includes(expense.category))
+    || monthOf(expense.date) !== data.month;
+  if (gone || data.expenses.some((e) => e.id === expense.id)) {
     return { error: 'undoFailed' };
   }
   const expenses = [...data.expenses.slice(0, index), expense, ...data.expenses.slice(index)];
