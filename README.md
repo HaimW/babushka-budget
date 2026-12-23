@@ -26,6 +26,7 @@ One person, on one Windows computer, in Chrome. The currency is Israeli shekels 
 - One main action per screen
 - Plain words, no financial jargon
 - Undo after delete
+- A soft click sound on every click
 - A choice of soft background colours, remembered on that computer
 
 ## Stack

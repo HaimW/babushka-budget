@@ -6,7 +6,8 @@ import {
   skipsMonths, startMonth, titleError,
 } from './budget.js';
 import { MAX_BACKUP_BYTES, buildBackup, readBackup } from './backup.js';
-import { amountForField, formatAmount, parseAmount } from './money.js';
+import { amountForField, formatAmount, parseAmount, tidyAmount } from './money.js';
+import { playClicks } from './sound.js';
 import { BACKGROUND_KEY, DATA_KEY, LANG_KEY, createStore } from './store.js';
 import { chooseLang, text } from './text.js';
 
@@ -486,6 +487,22 @@ function showErrors(found) {
   (field.matches('input') ? field : field.querySelector('input')).focus();
 }
 
+// Commas appear by themselves while she types an amount. In the capture phase, so that everything
+// else that listens already sees the tidy text.
+const commaTyped = new WeakMap();
+document.addEventListener('input', (event) => {
+  const input = event.target;
+  if (input.inputMode !== 'decimal') return;
+  const tidy = tidyAmount({
+    value: input.value, caret: input.selectionStart, typed: event.data ?? '', isPaste: event.inputType === 'insertFromPaste',
+    commaMark: commaTyped.get(input) ?? false,
+  });
+  commaTyped.set(input, tidy.commaMark);
+  if (tidy.value === input.value) return;
+  input.value = tidy.value;
+  input.setSelectionRange(tidy.caret, tidy.caret);
+}, true);
+
 // An error goes away as soon as she starts correcting that field.
 document.addEventListener('input', (event) => {
   if (errors.delete(event.target.closest('[aria-describedby]')?.id)) renderErrors();
@@ -964,6 +981,13 @@ for (const name of BACKGROUNDS) {
   $('backgrounds').append(button);
 }
 setBackground(store.loadChoice(BACKGROUND_KEY));
+
+$('credit').addEventListener('mousemove', (event) => {
+  const { left, width } = $('credit').getBoundingClientRect();
+  $('credit').style.setProperty('--hue', Math.round(((event.clientX - left) / width) * 360 + 70) % 360);
+});
+
+playClicks();
 
 window.addEventListener('storage', (event) => {
   if (event.key === DATA_KEY || event.key === null) refresh();

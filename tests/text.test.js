@@ -44,7 +44,7 @@ test('AC40, AC42: every income kind and category has a name', () => {
 });
 
 test('AC14: no Hebrew or Russian text outside text.js', () => {
-  for (const name of ['index.html', 'main.js', 'budget.js', 'store.js', 'backup.js', 'money.js', 'style.css']) {
+  for (const name of ['index.html', 'main.js', 'budget.js', 'store.js', 'backup.js', 'money.js', 'sound.js', 'style.css']) {
     assert.doesNotMatch(site(name), /[\u0590-\u05ff\u0400-\u04ff]/, name);
   }
 });

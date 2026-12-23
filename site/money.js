@@ -3,6 +3,8 @@
 export const MAX_AGOROT = 100_000_000;
 
 const AMOUNT = /^(\d+)(?:[.,](\d{1,2}))?$/;
+// A comma before exactly three digits separates thousands: 8,000 or 1,234.50. Before one or two it is a decimal: 12,50.
+const GROUPED = /^([1-9]\d{0,2}(?:,\d{3})+)(?:\.(\d{1,2}))?$/;
 
 export function isAmount(value) {
   return Number.isInteger(value) && value >= 1 && value <= MAX_AGOROT;
@@ -13,9 +15,9 @@ export const isIncomeAmount = (value) => value === 0 || isAmount(value);
 
 /** Returns { agorot } or { error: 'badAmount' | 'tooBig' }. */
 export function parseAmount(text) {
-  const match = AMOUNT.exec(text.trim());
+  const match = AMOUNT.exec(text.trim()) ?? GROUPED.exec(text.trim());
   if (!match) return { error: 'badAmount' };
-  const shekels = match[1].replace(/^0+/, '');
+  const shekels = match[1].replaceAll(',', '').replace(/^0+/, '');
   if (shekels.length > 9) return { error: 'tooBig' };
   const agorot = Number(shekels) * 100 + Number((match[2] ?? '').padEnd(2, '0'));
   if (agorot === 0) return { error: 'badAmount' };
@@ -23,18 +25,59 @@ export function parseAmount(text) {
   return { agorot };
 }
 
-function digits(agorot) {
-  const fraction = String(agorot % 100).padStart(2, '0');
-  return `${Math.floor(agorot / 100)}.${fraction}`;
+const withCommas = (shekels) => shekels.replace(/\B(?=(\d{3})+$)/g, ',');
+
+/**
+ * Tidies an amount while it is being typed: 8000 becomes 8,000. The commas in the field are always
+ * ours, so a comma she types is a decimal mark (12,50 becomes 12.50) until three digits follow it:
+ * then she meant thousands (8,000). `commaMark` remembers that between keys. Text that is not an
+ * amount is left alone, for the usual message when she saves.
+ */
+export function tidyAmount({ value, caret, typed, isPaste, commaMark }) {
+  const asIs = { value, caret, commaMark: false };
+  let text = value;
+  let mark = commaMark;
+  if (isPaste || typed.length > 1) {
+    if (AMOUNT.test(value.trim())) text = value.replace(',', '.');
+    else if (!GROUPED.test(value.trim())) return asIs;
+    mark = false;
+  } else if (typed === ',') {
+    text = `${value.slice(0, caret - 1)}.${value.slice(caret)}`;
+    mark = true;
+  } else if (typed === '.') mark = false;
+
+  const bare = text.replaceAll(',', '').trim();
+  if (!/^\d+(?:\.\d*)?$/.test(bare)) return asIs;
+  let [shekels, fraction] = bare.split('.');
+  // What stands before the caret, without commas, tells where to put it back.
+  let before = text.slice(0, caret).replaceAll(',', '').trimStart().length;
+  if (mark && fraction?.length === 3 && /^[1-9]/.test(shekels)) {
+    if (before > shekels.length) before -= 1;
+    shekels += fraction;
+    fraction = undefined;
+  }
+  const zeros = /^0*(?=\d)/.exec(shekels)[0].length;
+  shekels = shekels.slice(zeros);
+  before = Math.max(0, before - zeros);
+
+  const tidy = withCommas(shekels) + (fraction === undefined ? '' : `.${fraction}`);
+  let position = 0;
+  for (let seen = 0; seen < before && position < tidy.length; position += 1) if (tidy[position] !== ',') seen += 1;
+  return { value: tidy, caret: position, commaMark: mark && fraction !== undefined };
 }
 
-/** 125050 -> "1250.50 ₪". Overspending is said in words, so negatives never get here. */
+function digits(agorot) {
+  const fraction = String(agorot % 100).padStart(2, '0');
+  return `${withCommas(String(Math.floor(agorot / 100)))}.${fraction}`;
+}
+
+/** 125050 -> "1,250.50 ₪". Overspending is said in words, so negatives never get here. */
 export function formatAmount(agorot) {
   if (!Number.isInteger(agorot) || agorot < 0) throw new RangeError('Expected whole agorot, 0 or more');
   return `${digits(agorot)} ₪`;
 }
 
-/** Text to prefill an amount field: 350000 -> "3500", 1250 -> "12.50". */
+/** Text to prefill an amount field: 350000 -> "3,500", 1250 -> "12.50". */
 export function amountForField(agorot) {
   return digits(agorot).replace(/\.00$/, '');
 }

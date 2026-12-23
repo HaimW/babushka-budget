@@ -31,7 +31,7 @@ body {
 }
 
 body > * { max-inline-size: 640px; }
-header, main, footer { margin-inline: auto; }
+header, main, footer, .credit { margin-inline: auto; }
 
 h1, h2, p, ul { margin: 0; padding: 0; }
 h1 { font-size: 1.4rem; line-height: 1.3; }
@@ -101,6 +101,14 @@ footer { margin-block-start: 2rem; padding-block-start: 1rem; border-block-start
 #backgrounds button { inline-size: 2.8rem; padding: 0; background: var(--page); border-color: var(--line); border-radius: 50%; }
 #backgrounds [aria-pressed="true"] { border: 5px solid var(--action); font-weight: 700; }
 #backgrounds [aria-pressed="true"]::before { content: "✓" / ""; }
+
+/* Credit: small on purpose, it is not part of the app. --hue follows the mouse (main.js). */
+.credit { margin-block-start: 1.5rem; text-align: center; }
+.credit a { font-size: 0.7rem; letter-spacing: 0.12em; text-decoration: none; color: var(--line); transition: filter 0.35s ease; }
+.credit a:hover {
+  color: hsl(var(--hue, 250) 100% 32%);
+  filter: drop-shadow(0 0 4px hsl(var(--hue, 250) 100% 65% / 55%)) drop-shadow(0 0 12px hsl(var(--hue, 250) 100% 65% / 25%));
+}
 
 /* Money left */
 #left-panel { padding: 0.6rem 1rem; background: #fff; border: 3px solid var(--action); border-radius: 0.4rem; }

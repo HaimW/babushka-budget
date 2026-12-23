@@ -44,9 +44,15 @@ Progress checklist. Details and acceptance criteria: `.agentsmith/tasks/first-ve
 - [x] This month's expenses listed beside the form
 - [x] Merged and deployed
 
+## Click sound, credit and commas
+- [x] Soft click sound on every click
+- [x] "Built By Haim Yafim" credit at the bottom
+- [x] Commas in amounts, such as 8,000
+- [x] Merged and deployed
+
 ## Release
 - [x] Hebrew and Russian checked by the owner
 - [x] Works in Chrome on a PC (owner)
 - [x] GitHub Pages set to "GitHub Actions"
 - [x] Merged and deployed
-- [ ] Tried on her PC
+- [x] Tried on her PC

@@ -8,6 +8,7 @@ export const text = {
     'lang.he': 'עברית',
     'lang.ru': 'Русский',
     'currency': '₪',
+    'credit': 'Built By Haim Yafim',
     'background': 'צבע הרקע',
     'background.white': 'לבן',
     'background.cream': 'שמנת',
@@ -113,7 +114,7 @@ export const text = {
     'confirmStartOverYes': 'מחיקה והתחלה מחדש',
     'startedOver': 'אפשר להתחיל מחדש.',
 
-    'badAmount': 'כתבי סכום, למשל 12 או 12.50. אלף כותבים 1000.',
+    'badAmount': 'כתבי סכום, למשל 12 או 12.50. אלף כותבים 1,000.',
     'tooBig': 'הסכום גדול מדי',
     'noCategory': 'בחרי על מה',
     'noteTooLong': 'ההערה ארוכה מדי. אפשר עד 200 אותיות.',
@@ -174,6 +175,7 @@ export const text = {
     'lang.he': 'עברית',
     'lang.ru': 'Русский',
     'currency': '₪',
+    'credit': 'Built By Haim Yafim',
     'background': 'Цвет фона',
     'background.white': 'Белый',
     'background.cream': 'Кремовый',
@@ -279,7 +281,7 @@ export const text = {
     'confirmStartOverYes': 'Удалить и начать заново',
     'startedOver': 'Можно начинать заново.',
 
-    'badAmount': 'Напишите сумму, например 12 или 12,50. Тысячу пишите так: 1000.',
+    'badAmount': 'Напишите сумму, например 12 или 12,50. Тысячу пишите так: 1,000.',
     'tooBig': 'Слишком большая сумма',
     'noCategory': 'Выберите, на что',
     'noteTooLong': 'Заметка слишком длинная. Можно до 200 букв.',

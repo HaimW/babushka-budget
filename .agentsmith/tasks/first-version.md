@@ -85,6 +85,9 @@ Second round, requested by the owner after the first release
 - AC42. "Household bills" is replaced by electricity, water, property tax (arnona), internet, television, mobile phone and gardening. Expenses already recorded as household bills stay readable.
 - AC43. She can choose one of six soft backgrounds at the bottom of every screen. The choice is remembered in that browser and is not part of the backup. Text contrast stays at least 7:1 on all of them.
 - AC44. Home lists all of this month's expenses, newest first, with date, category, amount and note. The list is beside the form when the window is at least 960 px wide, otherwise directly below it. It updates with every save, delete and undo.
+- AC45. Every click anywhere on the page makes one soft, short click sound. If sound is not available, everything else still works.
+- AC46. A small credit, "Built By Haim Yafim", is at the bottom of every screen and links to the owner's GitHub page in a new tab, as on spearbook.
+- AC47. Amounts show commas between thousands (8,000.00 ₪), and appear by themselves while she types in an amount field. There, a typed comma is a decimal mark (12,50 becomes 12.50) unless three digits follow it (8,000). This replaces the no-separator rule and part of AC7: "8,000" and "1,234.50" are accepted; "12,50" is still 12.50; "1,00,0", "0,500" and "1.000" are rejected.
 
 ## Questions for the owner
 Approved with all recommendations accepted. 5 and 6 (who checks the text, who makes backups) are still unanswered; they do not block the build.
